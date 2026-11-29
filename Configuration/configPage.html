@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Media Organizer</title>
+</head>
+<body>
+<div id="MediaOrganizerPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2>Media Organizer</h2>
+            <p>Benennt Filme und Serien anhand der Jellyfin-Metadaten (IMDb, TVDB, TMDb) um und sortiert sie in Ordner,
+               innerhalb des jeweiligen Bibliotheksordners. Erst <b>Vorschau</b>, dann <b>Umbenennen</b>.</p>
+
+            <div id="MoChips" style="margin:0 0 1em 0">
+                <div class="fieldDescription">Platzhalter ins aktive Feld einf&uuml;gen:</div>
+            </div>
+
+            <form id="MediaOrganizerForm">
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="MovieFolderTemplate">Film &ndash; Ordner</label>
+                    <input id="MovieFolderTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="MovieFolderTemplate_Preview"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="MovieFileTemplate">Film &ndash; Datei</label>
+                    <input id="MovieFileTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="MovieFileTemplate_Preview"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="SeriesFolderTemplate">Serie &ndash; Ordner</label>
+                    <input id="SeriesFolderTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="SeriesFolderTemplate_Preview"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="SeasonFolderTemplate">Serie &ndash; Staffelordner</label>
+                    <input id="SeasonFolderTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="SeasonFolderTemplate_Preview"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="EpisodeFileTemplate">Serie &ndash; Episodendatei</label>
+                    <input id="EpisodeFileTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="EpisodeFileTemplate_Preview"></div>
+                    <div class="fieldDescription">
+                        Platzhalter: {title} {year} {imdb} {tvdb} {tmdb} {season} {episode} {episodeEnd} {episodeTitle}.
+                        Zahlen mit Nullen auff&uuml;llen: {season:00}. Fehlende Werte fallen samt leerer Klammer weg.
+                        Beispiel mit ID: <code>{title} ({year}) [imdbid-{imdb}]</code>
+                    </div>
+                </div>
+                <label class="checkboxContainer">
+                    <input id="MoveSidecarFiles" type="checkbox" is="emby-checkbox" />
+                    <span>Untertitel, .nfo und Bilder mit gleichem Dateinamen mitverschieben</span>
+                </label>
+                <label class="checkboxContainer">
+                    <input id="RemoveEmptyFolders" type="checkbox" is="emby-checkbox" />
+                    <span>Leer gewordene Ordner l&ouml;schen</span>
+                </label>
+
+                <div class="selectContainer">
+                    <label class="selectLabel" for="LibrarySelect">Bibliothek</label>
+                    <select id="LibrarySelect" is="emby-select"></select>
+                </div>
+
+                <div>
+                    <button id="BtnSave" type="submit" class="raised button-submit block emby-button"><span>Einstellungen speichern</span></button>
+                    <button id="BtnPreview" type="button" class="raised block emby-button"><span>Vorschau</span></button>
+                    <button id="BtnApply" type="button" class="raised button-cancel block emby-button"><span>Umbenennen</span></button>
+                </div>
+            </form>
+
+            <h3 id="MoSummary"></h3>
+            <div id="MoErrors" style="color:#e55"></div>
+            <table id="MoTable" style="width:100%;border-collapse:collapse;display:none">
+                <thead><tr><th align="left">Status</th><th align="left">Titel</th><th align="left">Von</th><th align="left">Nach</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '6b0d5f3e-8a41-4c27-9e5d-2f7a1c9b4d63';
+            var page = document.querySelector('#MediaOrganizerPage');
+            var fields = ['MovieFolderTemplate', 'MovieFileTemplate', 'SeriesFolderTemplate', 'SeasonFolderTemplate', 'EpisodeFileTemplate'];
+            var checks = ['MoveSidecarFiles', 'RemoveEmptyFolders'];
+            var $ = function (id) { return page.querySelector('#' + id); };
+            var pick = function (o, k) { return o[k] !== undefined ? o[k] : o[k.charAt(0).toLowerCase() + k.slice(1)]; };
+
+            // Beispielwerte für die Live-Vorschau (Film: Alien, Serie: Breaking Bad S01E05)
+            var sampleMovie = { title: 'Alien', year: 1979, imdb: 'tt0078748', tvdb: '', tmdb: '348' };
+            var sampleEpisode = { title: 'Breaking Bad', year: 2008, imdb: 'tt0903747', tvdb: '81189', tmdb: '1396', season: 1, episode: 5, episodeend: null, episodetitle: 'Gray Matter' };
+            var chips = ['title', 'year', 'imdb', 'tvdb', 'tmdb', 'season', 'episode', 'episodeEnd', 'episodeTitle'];
+
+            function render(tpl, v) {
+                var s = tpl.replace(/\{([A-Za-z]+)(?::(0+))?\}/g, function (m, name, fmt) {
+                    name = name.toLowerCase();
+                    var x = v[name];
+                    if (x === undefined || x === null || x === '') return '';
+                    if (typeof x === 'number' && fmt) { var t = String(x); while (t.length < fmt.length) t = '0' + t; return t; }
+                    return String(x);
+                });
+                s = s.replace(/\(\s*\)|\[\s*\]/g, '').replace(/\s+/g, ' ').replace(/(\s-)+\s*$/, '').replace(/\s+-\s+-\s+/g, ' - ');
+                return s.replace(/:/g, ' -').replace(/[<>"\/\\|?*]/g, '').trim();
+            }
+
+            function preview() {
+                var map = { MovieFolderTemplate: sampleMovie, MovieFileTemplate: sampleMovie, SeriesFolderTemplate: sampleEpisode, SeasonFolderTemplate: sampleEpisode, EpisodeFileTemplate: sampleEpisode };
+                Object.keys(map).forEach(function (f) {
+                    var ext = f.indexOf('File') >= 0 ? '.mkv' : '';
+                    $(f + '_Preview').textContent = 'Beispiel: ' + render($(f).value, map[f]) + ext;
+                });
+            }
+
+            var lastField = null;
+            function setupChips() {
+                var box = $('MoChips');
+                if (box.querySelector('button')) return;
+                chips.forEach(function (c) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.textContent = '{' + c + '}';
+                    b.className = 'raised emby-button'; b.style.margin = '0 0.4em 0.4em 0';
+                    b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // Fokus im Feld behalten
+                    b.addEventListener('click', function () {
+                        var el = lastField || $('MovieFileTemplate');
+                        var a = el.selectionStart == null ? el.value.length : el.selectionStart;
+                        var z = el.selectionEnd == null ? a : el.selectionEnd;
+                        el.value = el.value.slice(0, a) + b.textContent + el.value.slice(z);
+                        el.focus(); el.setSelectionRange(a + b.textContent.length, a + b.textContent.length);
+                        preview();
+                    });
+                    box.appendChild(b);
+                });
+                fields.forEach(function (f) {
+                    $(f).addEventListener('focus', function () { lastField = $(f); });
+                    $(f).addEventListener('input', preview);
+                });
+            }
+
+            function load() {
+                setupChips();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    fields.forEach(function (f) { $(f).value = pick(c, f) || ''; });
+                    checks.forEach(function (f) { $(f).checked = !!pick(c, f); });
+                    preview();
+                    return ApiClient.getJSON(ApiClient.getUrl('MediaOrganizer/Libraries'));
+                }).then(function (libs) {
+                    var sel = $('LibrarySelect');
+                    sel.innerHTML = '';
+                    var all = document.createElement('option');
+                    all.value = ''; all.textContent = 'Alle Bibliotheken';
+                    sel.appendChild(all);
+                    libs.forEach(function (l) {
+                        var o = document.createElement('option');
+                        o.value = pick(l, 'ItemId'); o.textContent = pick(l, 'Name');
+                        sel.appendChild(o);
+                    });
+                    Dashboard.hideLoadingMsg();
+                });
+            }
+
+            function save() {
+                return ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    fields.forEach(function (f) { c[f] = $(f).value; });
+                    checks.forEach(function (f) { c[f] = $(f).checked; });
+                    return ApiClient.updatePluginConfiguration(pluginId, c);
+                });
+            }
+
+            function cell(tr, text) {
+                var td = document.createElement('td');
+                td.style.padding = '2px 8px 2px 0';
+                td.style.verticalAlign = 'top';
+                td.style.wordBreak = 'break-all';
+                td.textContent = text;
+                tr.appendChild(td);
+            }
+
+            function run(dryRun) {
+                Dashboard.showLoadingMsg();
+                save().then(function () {
+                    return ApiClient.ajax({
+                        type: 'POST',
+                        url: ApiClient.getUrl('MediaOrganizer/Run', { libraryId: $('LibrarySelect').value, dryRun: dryRun }),
+                        dataType: 'json'
+                    });
+                }).then(function (r) {
+                    var entries = pick(r, 'Entries') || [];
+                    var errors = pick(r, 'Errors') || [];
+                    $('MoSummary').textContent = (dryRun ? 'Vorschau: ' : 'Fertig: ')
+                        + pick(r, 'Moved') + (dryRun ? ' würden verschoben' : ' verschoben')
+                        + ', ' + pick(r, 'Unchanged') + ' unverändert, ' + pick(r, 'Skipped') + ' übersprungen.';
+                    $('MoErrors').textContent = errors.join('\n');
+                    var tb = page.querySelector('#MoTable tbody');
+                    tb.innerHTML = '';
+                    entries.filter(function (e) { return pick(e, 'Status') !== 'unchanged'; }).forEach(function (e) {
+                        var tr = document.createElement('tr');
+                        var st = pick(e, 'Status');
+                        cell(tr, st === 'skipped' ? 'übersprungen: ' + pick(e, 'Reason') : (dryRun ? 'verschieben' : 'verschoben'));
+                        cell(tr, pick(e, 'Item'));
+                        cell(tr, pick(e, 'Source'));
+                        cell(tr, pick(e, 'Target'));
+                        tb.appendChild(tr);
+                    });
+                    $('MoTable').style.display = '';
+                    Dashboard.hideLoadingMsg();
+                }, function () {
+                    Dashboard.hideLoadingMsg();
+                    Dashboard.alert('Der Durchgang ist fehlgeschlagen (Details im Jellyfin-Log, evtl. läuft bereits einer).');
+                });
+            }
+
+            page.addEventListener('pageshow', load);
+            $('MediaOrganizerForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                save().then(Dashboard.processPluginConfigurationUpdateResult);
+            });
+            $('BtnPreview').addEventListener('click', function () { run(true); });
+            $('BtnApply').addEventListener('click', function () {
+                if (confirm('Dateien jetzt wirklich umbenennen und verschieben? Vorher am besten die Vorschau prüfen.')) run(false);
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

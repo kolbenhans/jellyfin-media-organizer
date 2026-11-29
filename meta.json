@@ -1,0 +1,14 @@
+{
+  "guid": "6b0d5f3e-8a41-4c27-9e5d-2f7a1c9b4d63",
+  "name": "Media Organizer",
+  "description": "Benennt Filme und Serien nach Vorlagen um und sortiert sie in Ordner (wie MediaElch).",
+  "overview": "Umbenennen und Sortieren anhand der Jellyfin-Metadaten (IMDb, TVDB, TMDb)",
+  "owner": "local",
+  "category": "General",
+  "version": "1.0.0.0",
+  "targetAbi": "12.4.0.0",
+  "framework": "net10.0",
+  "timestamp": "2026-11-29T00:00:00Z",
+  "status": "Active",
+  "autoUpdate": false
+}
