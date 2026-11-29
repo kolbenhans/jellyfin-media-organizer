@@ -132,17 +132,17 @@ public sealed class OrganizerService
             // Jellyfins Platzhaltername "Episode N" gilt als fehlender Episodentitel
             v["episodetitle"] = string.IsNullOrWhiteSpace(ep.Name) || ep.Name == $"Episode {ep.IndexNumber}" ? null : ep.Name;
 
-            var seriesDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeriesFolderTemplate, v), cfg.ColonReplacement);
-            var seasonDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeasonFolderTemplate, v), cfg.ColonReplacement);
-            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.EpisodeFileTemplate, v), cfg.ColonReplacement, trimTrailingDots: false);
+            var seriesDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeriesFolderTemplate, v), cfg.ColonReplacementText);
+            var seasonDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeasonFolderTemplate, v), cfg.ColonReplacementText);
+            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.EpisodeFileTemplate, v), cfg.ColonReplacementText, trimTrailingDots: false);
             if (seriesDir.Length == 0 || seasonDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, seriesDir, seasonDir);
         }
         else
         {
             var v = Values(item, item.Name, item.ProductionYear);
-            var movieDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFolderTemplate, v), cfg.ColonReplacement);
-            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFileTemplate, v), cfg.ColonReplacement, trimTrailingDots: false);
+            var movieDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFolderTemplate, v), cfg.ColonReplacementText);
+            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFileTemplate, v), cfg.ColonReplacementText, trimTrailingDots: false);
             if (movieDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, movieDir);
         }
