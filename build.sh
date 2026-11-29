@@ -25,7 +25,7 @@ manifest = [{
     "owner": m["owner"], "category": m["category"],
     "versions": [{
         "version": ver, "changelog": m.get("changelog", ""), "targetAbi": m["targetAbi"],
-        "sourceUrl": f"https://github.com/{repo}/releases/download/v{ver}/MediaOrganizer_{ver}.zip", "checksum": sum_, "timestamp": m["timestamp"],
+        "sourceUrl": f"https://github.com/{repo}/releases/download/v{ver}/MediaOrganizer_{ver}.zip", "checksum": sum_, "timestamp": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }] + old,
 }]
 json.dump(manifest, open('manifest.json', 'w'), indent=2, ensure_ascii=False)
