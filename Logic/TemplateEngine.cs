@@ -32,13 +32,13 @@ public static class TemplateEngine
 
     private static readonly char[] Invalid = { '<', '>', '"', '/', '\\', '|', '?', '*' };
 
-    /// <summary>Ein einzelnes Pfadsegment (Ordner- oder Dateiname ohne Endung) bereinigen.</summary>
-    public static string SanitizeSegment(string s)
+    /// <summary>Ein einzelnes Pfadsegment (Ordner- oder Dateiname ohne Endung) bereinigen. Doppelpunkte werden durch <paramref name="colonReplacement"/> ersetzt (leer = entfernen).</summary>
+    public static string SanitizeSegment(string s, string colonReplacement = "")
     {
         var sb = new StringBuilder(s.Length);
         foreach (var c in s)
         {
-            if (c == ':') sb.Append(" -");
+            if (c == ':') sb.Append(colonReplacement);
             else if (Array.IndexOf(Invalid, c) >= 0 || char.IsControl(c)) continue;
             else sb.Append(c);
         }

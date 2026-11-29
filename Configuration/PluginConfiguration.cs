@@ -11,6 +11,9 @@ public class PluginConfiguration : BasePluginConfiguration
     public string SeasonFolderTemplate { get; set; } = "Season {season:00}";
     public string EpisodeFileTemplate { get; set; } = "{title} - S{season:00}E{episode:00} - {episodeTitle}";
 
+    /// <summary>Ersatz für Doppelpunkte im Titel ("Avengers: Endgame"). Leer = entfernen ("Avengers Endgame"), z. B. " -" ergibt "Avengers - Endgame".</summary>
+    public string ColonReplacement { get; set; } = string.Empty;
+
     /// <summary>Untertitel, .nfo und Bilder mit gleichem Dateinamen mitverschieben.</summary>
     public bool MoveSidecarFiles { get; set; } = true;
 

@@ -47,6 +47,11 @@
                         Beispiel mit ID: <code>{title} ({year}) [imdbid-{imdb}]</code>
                     </div>
                 </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="ColonReplacement">Ersatz f&uuml;r Doppelpunkt im Titel</label>
+                    <input id="ColonReplacement" type="text" is="emby-input" />
+                    <div class="fieldDescription">Leer = Doppelpunkt entfernen (&bdquo;Avengers: Endgame&ldquo; &rarr; &bdquo;Avengers Endgame&ldquo;). Mit <code> -</code> wird daraus &bdquo;Avengers - Endgame&ldquo;.</div>
+                </div>
                 <label class="checkboxContainer">
                     <input id="MoveSidecarFiles" type="checkbox" is="emby-checkbox" />
                     <span>Untertitel, .nfo und Bilder mit gleichem Dateinamen mitverschieben</span>
@@ -81,7 +86,7 @@
         (function () {
             var pluginId = '6b0d5f3e-8a41-4c27-9e5d-2f7a1c9b4d63';
             var page = document.querySelector('#MediaOrganizerPage');
-            var fields = ['MovieFolderTemplate', 'MovieFileTemplate', 'SeriesFolderTemplate', 'SeasonFolderTemplate', 'EpisodeFileTemplate'];
+            var fields = ['ColonReplacement', 'MovieFolderTemplate', 'MovieFileTemplate', 'SeriesFolderTemplate', 'SeasonFolderTemplate', 'EpisodeFileTemplate'];
             var checks = ['MoveSidecarFiles', 'RemoveEmptyFolders'];
             var $ = function (id) { return page.querySelector('#' + id); };
             var pick = function (o, k) { return o[k] !== undefined ? o[k] : o[k.charAt(0).toLowerCase() + k.slice(1)]; };
@@ -100,7 +105,7 @@
                     return String(x);
                 });
                 s = s.replace(/\(\s*\)|\[\s*\]/g, '').replace(/\s+/g, ' ').replace(/(\s-)+\s*$/, '').replace(/\s+-\s+-\s+/g, ' - ');
-                return s.replace(/:/g, ' -').replace(/[<>"\/\\|?*]/g, '').trim();
+                return s.replace(/:/g, $('ColonReplacement').value).replace(/[<>"\/\\|?*]/g, '').replace(/\s+/g, ' ').trim();
             }
 
             function preview() {
@@ -131,7 +136,7 @@
                     box.appendChild(b);
                 });
                 fields.forEach(function (f) {
-                    $(f).addEventListener('focus', function () { lastField = $(f); });
+                    if (f !== 'ColonReplacement') $(f).addEventListener('focus', function () { lastField = $(f); });
                     $(f).addEventListener('input', preview);
                 });
             }

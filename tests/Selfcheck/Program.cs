@@ -13,7 +13,9 @@ Eq("Breaking Bad - S01E05", TemplateEngine.Render("{title} - S{season:00}E{episo
 var mv = new Dictionary<string, object?> { ["title"] = "Alien", ["year"] = null, ["imdb"] = "tt0078748" };
 Eq("Alien", TemplateEngine.Render("{title} ({year})", mv), "ohne Jahr");
 Eq("Alien [imdbid-tt0078748]", TemplateEngine.Render("{title} ({year}) [imdbid-{imdb}]", mv), "imdb-Marker");
-Eq("Star Wars - Episode IV", TemplateEngine.SanitizeSegment("Star Wars: Episode IV"), "Doppelpunkt");
+Eq("Star Wars Episode IV", TemplateEngine.SanitizeSegment("Star Wars: Episode IV"), "Doppelpunkt entfernen");
+Eq("Star Wars - Episode IV", TemplateEngine.SanitizeSegment("Star Wars: Episode IV", " -"), "Doppelpunkt ersetzen");
+Eq("300 Rise of an Empire", TemplateEngine.SanitizeSegment("300: Rise of an Empire"), "Zahl vor Doppelpunkt");
 Eq("WhatIf", TemplateEngine.SanitizeSegment("What/If?"), "Sonderzeichen");
 Eq("", TemplateEngine.SanitizeSegment(".."), "Punkte");
 Eq("Mr Robot", TemplateEngine.SanitizeSegment("Mr Robot..."), "Endpunkte");

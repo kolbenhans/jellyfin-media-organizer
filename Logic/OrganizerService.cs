@@ -128,17 +128,17 @@ public sealed class OrganizerService
             // Jellyfins Platzhaltername "Episode N" gilt als fehlender Episodentitel
             v["episodetitle"] = string.IsNullOrWhiteSpace(ep.Name) || ep.Name == $"Episode {ep.IndexNumber}" ? null : ep.Name;
 
-            var seriesDir = Segment(TemplateEngine.Render(cfg.SeriesFolderTemplate, v));
-            var seasonDir = Segment(TemplateEngine.Render(cfg.SeasonFolderTemplate, v));
-            fileBase = Segment(TemplateEngine.Render(cfg.EpisodeFileTemplate, v));
+            var seriesDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeriesFolderTemplate, v), cfg.ColonReplacement);
+            var seasonDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeasonFolderTemplate, v), cfg.ColonReplacement);
+            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.EpisodeFileTemplate, v), cfg.ColonReplacement);
             if (seriesDir.Length == 0 || seasonDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, seriesDir, seasonDir);
         }
         else
         {
             var v = Values(item, item.Name, item.ProductionYear);
-            var movieDir = Segment(TemplateEngine.Render(cfg.MovieFolderTemplate, v));
-            fileBase = Segment(TemplateEngine.Render(cfg.MovieFileTemplate, v));
+            var movieDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFolderTemplate, v), cfg.ColonReplacement);
+            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFileTemplate, v), cfg.ColonReplacement);
             if (movieDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, movieDir);
         }
@@ -188,7 +188,7 @@ public sealed class OrganizerService
         };
     }
 
-    private static string Segment(string rendered) => TemplateEngine.SanitizeSegment(rendered);
+    
 
     private static PlanEntry Skip(string kind, string label, string source, string reason, string target = "")
         => new(kind, label, source, target, "skipped", reason, new());

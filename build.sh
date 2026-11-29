@@ -15,13 +15,18 @@ python3 - "$ver" "$REPO" "$sum" <<'PY'
 import json, sys
 ver, repo, sum_ = sys.argv[1:]
 m = json.load(open('meta.json'))
+try:
+    old = json.load(open('manifest.json'))[0]['versions']
+except Exception:
+    old = []
+old = [v for v in old if v['version'] != ver]
 manifest = [{
     "guid": m["guid"], "name": m["name"], "description": m["description"], "overview": m["overview"],
     "owner": m["owner"], "category": m["category"],
     "versions": [{
-        "version": ver, "changelog": "Erste Version", "targetAbi": m["targetAbi"],
+        "version": ver, "changelog": m.get("changelog", ""), "targetAbi": m["targetAbi"],
         "sourceUrl": f"https://github.com/{repo}/releases/download/v{ver}/MediaOrganizer_{ver}.zip", "checksum": sum_, "timestamp": m["timestamp"],
-    }],
+    }] + old,
 }]
 json.dump(manifest, open('manifest.json', 'w'), indent=2, ensure_ascii=False)
 PY
