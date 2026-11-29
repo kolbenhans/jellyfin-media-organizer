@@ -50,11 +50,16 @@
                 <div class="selectContainer">
                     <label class="selectLabel" for="ColonMode">Doppelpunkt im Titel</label>
                     <select id="ColonMode" is="emby-select">
-                        <option value="Remove">entfernen (Avengers: Endgame &rarr; Avengers Endgame)</option>
+                        <option value="Space">durch Leerzeichen ersetzen (12:00 &rarr; 12 00, Avengers: Endgame &rarr; Avengers Endgame)</option>
+                        <option value="Remove">entfernen (12:00 &rarr; 1200)</option>
                         <option value="SpaceDash">durch &bdquo; -&ldquo; ersetzen (Avengers - Endgame)</option>
                         <option value="Dash">durch &bdquo;-&ldquo; ersetzen (Avengers-Endgame)</option>
                     </select>
                 </div>
+                <label class="checkboxContainer">
+                    <input id="ReplaceSharpS" type="checkbox" is="emby-checkbox" />
+                    <span>&szlig; in Titeln durch &bdquo;ss&ldquo; ersetzen (&bdquo;Der gro&szlig;e Wurf&ldquo; &rarr; &bdquo;Der grosse Wurf&ldquo;)</span>
+                </label>
                 <label class="checkboxContainer">
                     <input id="MoveSidecarFiles" type="checkbox" is="emby-checkbox" />
                     <span>Untertitel, .nfo und Bilder mit gleichem Dateinamen mitverschieben</span>
@@ -90,8 +95,8 @@
             var pluginId = '6b0d5f3e-8a41-4c27-9e5d-2f7a1c9b4d63';
             var page = document.querySelector('#MediaOrganizerPage');
             var fields = ['MovieFolderTemplate', 'MovieFileTemplate', 'SeriesFolderTemplate', 'SeasonFolderTemplate', 'EpisodeFileTemplate'];
-            var checks = ['MoveSidecarFiles', 'RemoveEmptyFolders'];
-            var colonText = { Remove: '', SpaceDash: ' -', Dash: '-' };
+            var checks = ['ReplaceSharpS', 'MoveSidecarFiles', 'RemoveEmptyFolders'];
+            var colonText = { Space: ' ', Remove: '', SpaceDash: ' -', Dash: '-' };
             var $ = function (id) { return page.querySelector('#' + id); };
             var pick = function (o, k) { return o[k] !== undefined ? o[k] : o[k.charAt(0).toLowerCase() + k.slice(1)]; };
 
@@ -109,6 +114,7 @@
                     return String(x);
                 });
                 s = s.replace(/\(\s*\)|\[\s*\]/g, '').replace(/\s+/g, ' ').replace(/(\s-)+\s*$/, '').replace(/\s+-\s+-\s+/g, ' - ');
+                if ($('ReplaceSharpS').checked) s = s.replace(/ß/g, 'ss');
                 return s.replace(/:/g, colonText[$('ColonMode').value] || '').replace(/[<>"\/\\|?*]/g, '').replace(/\s+/g, ' ').trim();
             }
 
@@ -151,7 +157,7 @@
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
                     fields.forEach(function (f) { $(f).value = pick(c, f) || ''; });
                     checks.forEach(function (f) { $(f).checked = !!pick(c, f); });
-                    $('ColonMode').value = pick(c, 'ColonMode') || 'Remove';
+                    $('ColonMode').value = pick(c, 'ColonMode') || 'Space';
                     preview();
                     return ApiClient.getJSON(ApiClient.getUrl('MediaOrganizer/Libraries'));
                 }).then(function (libs) {
@@ -227,6 +233,7 @@
                 save().then(Dashboard.processPluginConfigurationUpdateResult);
             });
             $('ColonMode').addEventListener('change', preview);
+            $('ReplaceSharpS').addEventListener('change', preview);
             $('BtnPreview').addEventListener('click', function () { run(true); });
             $('BtnApply').addEventListener('click', function () {
                 if (confirm('Dateien jetzt wirklich umbenennen und verschieben? Vorher am besten die Vorschau prüfen.')) run(false);

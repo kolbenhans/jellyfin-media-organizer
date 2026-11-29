@@ -132,17 +132,17 @@ public sealed class OrganizerService
             // Jellyfins Platzhaltername "Episode N" gilt als fehlender Episodentitel
             v["episodetitle"] = string.IsNullOrWhiteSpace(ep.Name) || ep.Name == $"Episode {ep.IndexNumber}" ? null : ep.Name;
 
-            var seriesDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeriesFolderTemplate, v), cfg.ColonReplacementText);
-            var seasonDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeasonFolderTemplate, v), cfg.ColonReplacementText);
-            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.EpisodeFileTemplate, v), cfg.ColonReplacementText, trimTrailingDots: false);
+            var seriesDir = Clean(cfg.SeriesFolderTemplate, v, cfg, false);
+            var seasonDir = Clean(cfg.SeasonFolderTemplate, v, cfg, false);
+            fileBase = Clean(cfg.EpisodeFileTemplate, v, cfg, true);
             if (seriesDir.Length == 0 || seasonDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, seriesDir, seasonDir);
         }
         else
         {
             var v = Values(item, item.Name, item.ProductionYear);
-            var movieDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFolderTemplate, v), cfg.ColonReplacementText);
-            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFileTemplate, v), cfg.ColonReplacementText, trimTrailingDots: false);
+            var movieDir = Clean(cfg.MovieFolderTemplate, v, cfg, false);
+            fileBase = Clean(cfg.MovieFileTemplate, v, cfg, true);
             if (movieDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, movieDir);
         }
@@ -182,6 +182,9 @@ public sealed class OrganizerService
         metaSource.ProviderIds.TryGetValue(MetadataProvider.Imdb.ToString(), out var imdb);
         metaSource.ProviderIds.TryGetValue(MetadataProvider.Tvdb.ToString(), out var tvdb);
         metaSource.ProviderIds.TryGetValue(MetadataProvider.Tmdb.ToString(), out var tmdb);
+        // Steht das Jahr schon im Titel ("Murmeltier (1993)"), nicht doppelt anhängen
+        if (title is not null && year is > 0)
+            title = System.Text.RegularExpressions.Regex.Replace(title, @"\s*\(" + year + @"\)\s*$", string.Empty);
         return new Dictionary<string, object?>
         {
             ["title"] = title,
@@ -193,6 +196,14 @@ public sealed class OrganizerService
     }
 
     
+
+    /// <summary>Vorlage ausfüllen und als Ordner- bzw. Dateiname bereinigen (ß-Option, Doppelpunkt-Ersatz, Schlusspunkte nur bei Ordnern).</summary>
+    private static string Clean(string template, Dictionary<string, object?> v, PluginConfiguration cfg, bool isFile)
+    {
+        var rendered = TemplateEngine.Render(template, v);
+        if (cfg.ReplaceSharpS) rendered = rendered.Replace("ß", "ss").Replace("ẞ", "SS");
+        return TemplateEngine.SanitizeSegment(rendered, cfg.ColonReplacementText, trimTrailingDots: !isFile);
+    }
 
     private static PlanEntry Skip(string kind, string label, string source, string reason, string target = "")
         => new(kind, label, source, target, "skipped", reason, new());

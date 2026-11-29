@@ -28,4 +28,6 @@ Eq(".nfo", SidecarMatcher.Suffix("Alien", "Alien.nfo"), "nfo");
 Eq("null", SidecarMatcher.Suffix("Alien", "Alien.Resurrection.srt") ?? "null", "fremder Film");
 Eq("null", SidecarMatcher.Suffix("Alien", "Alien.mkv") ?? "null", "Video ist keine Begleitdatei");
 Eq("null", SidecarMatcher.Suffix("Alien", "Aliens.srt") ?? "null", "Basisname nur Präfix");
+Eq("S01E01 - 12 00 a.m.-1 00 a.m.", TemplateEngine.SanitizeSegment("S01E01 - 12:00 a.m.-1:00 a.m.", " ", false), "Doppelpunkt als Leerzeichen");
+Eq("Avengers Endgame", TemplateEngine.SanitizeSegment("Avengers: Endgame", " "), "Doppelpunkt + Leerzeichen kollabiert");
 Console.WriteLine("OK");
