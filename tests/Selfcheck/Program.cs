@@ -18,7 +18,8 @@ Eq("Star Wars - Episode IV", TemplateEngine.SanitizeSegment("Star Wars: Episode 
 Eq("300 Rise of an Empire", TemplateEngine.SanitizeSegment("300: Rise of an Empire"), "Zahl vor Doppelpunkt");
 Eq("WhatIf", TemplateEngine.SanitizeSegment("What/If?"), "Sonderzeichen");
 Eq("", TemplateEngine.SanitizeSegment(".."), "Punkte");
-Eq("Mr Robot", TemplateEngine.SanitizeSegment("Mr Robot..."), "Endpunkte");
+Eq("Mr Robot", TemplateEngine.SanitizeSegment("Mr Robot..."), "Endpunkte bei Ordnern");
+Eq("Codename U.N.C.L.E.", TemplateEngine.SanitizeSegment("Codename U.N.C.L.E.", "", false), "Punkt am Ende bei Dateien");
 
 Eq(".en.srt", SidecarMatcher.Suffix("Alien", "Alien.en.srt"), "Sidecar en");
 Eq(".en.forced.srt", SidecarMatcher.Suffix("Alien", "Alien.en.forced.srt"), "Sidecar forced");

@@ -32,8 +32,8 @@ public static class TemplateEngine
 
     private static readonly char[] Invalid = { '<', '>', '"', '/', '\\', '|', '?', '*' };
 
-    /// <summary>Ein einzelnes Pfadsegment (Ordner- oder Dateiname ohne Endung) bereinigen. Doppelpunkte werden durch <paramref name="colonReplacement"/> ersetzt (leer = entfernen).</summary>
-    public static string SanitizeSegment(string s, string colonReplacement = "")
+    /// <summary>Ein einzelnes Pfadsegment (Ordner- oder Dateiname ohne Endung) bereinigen; Punkte am Ende nur bei Ordnern entfernen. Doppelpunkte werden durch <paramref name="colonReplacement"/> ersetzt (leer = entfernen).</summary>
+    public static string SanitizeSegment(string s, string colonReplacement = "", bool trimTrailingDots = true)
     {
         var sb = new StringBuilder(s.Length);
         foreach (var c in s)
@@ -42,7 +42,9 @@ public static class TemplateEngine
             else if (Array.IndexOf(Invalid, c) >= 0 || char.IsControl(c)) continue;
             else sb.Append(c);
         }
-        var r = Regex.Replace(sb.ToString(), @"\s+", " ").Trim().TrimEnd('.', ' ');
+        var r = Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
+        // Ordner: kein Punkt am Ende (Windows/SMB). Dateinamen: Punkt erlaubt, die Endung folgt ohnehin.
+        if (trimTrailingDots) r = r.TrimEnd('.', ' ');
         return r is "." or ".." ? string.Empty : r;
     }
 }

@@ -108,6 +108,10 @@ public sealed class OrganizerService
         if (!seenSources.Add(source)) return null;   // gleiche Datei nur einmal planen
         if (!File.Exists(source)) return Skip(kind, label, source, "keine einzelne Videodatei (Ordner/Disc-Struktur oder Datei fehlt)");
 
+        // Mehrteilige Filme (-part1/-part2) und Versionen (z. B. 1080p/4K) hängen an Dateinamen: nicht anfassen
+        if (item is Video video && (video.AdditionalParts.Length > 0 || video.LocalAlternateVersions.Length > 0 || video.PrimaryVersionId.HasValue))
+            return Skip(kind, label, source, "mehrteilig oder mit mehreren Versionen, bitte von Hand umbenennen");
+
         var root = roots.Where(r => source.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                         .OrderByDescending(r => r.Length).FirstOrDefault();
         if (root is null) return Skip(kind, label, source, "liegt in keinem Bibliotheksordner");
@@ -130,7 +134,7 @@ public sealed class OrganizerService
 
             var seriesDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeriesFolderTemplate, v), cfg.ColonReplacement);
             var seasonDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.SeasonFolderTemplate, v), cfg.ColonReplacement);
-            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.EpisodeFileTemplate, v), cfg.ColonReplacement);
+            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.EpisodeFileTemplate, v), cfg.ColonReplacement, trimTrailingDots: false);
             if (seriesDir.Length == 0 || seasonDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, seriesDir, seasonDir);
         }
@@ -138,7 +142,7 @@ public sealed class OrganizerService
         {
             var v = Values(item, item.Name, item.ProductionYear);
             var movieDir = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFolderTemplate, v), cfg.ColonReplacement);
-            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFileTemplate, v), cfg.ColonReplacement);
+            fileBase = TemplateEngine.SanitizeSegment(TemplateEngine.Render(cfg.MovieFileTemplate, v), cfg.ColonReplacement, trimTrailingDots: false);
             if (movieDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
             folderPath = Path.Combine(root, movieDir);
         }
