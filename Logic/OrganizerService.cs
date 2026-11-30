@@ -88,6 +88,7 @@ public sealed class OrganizerService
                     _log.LogError(ex, "MediaOrganizer: Verschieben von {Source} fehlgeschlagen", e.Source);
                 }
             }
+            if (cfg.MoveSidecarFiles) MoveLeftovers(result.Entries, roots, cfg);
             if (result.Moved > 0) _library.QueueLibraryScan();
         }
         else
@@ -226,6 +227,45 @@ public sealed class OrganizerService
         finally
         {
             foreach (var p in paths) _monitor.ReportFileSystemChangeComplete(p, false);
+        }
+    }
+
+    /// <summary>
+    /// Umbenannte Ordner: übrig gebliebene Dateien (poster.jpg, tvshow.nfo, season01-poster.jpg ...) mitnehmen,
+    /// sonst bleibt der alte Ordner zurück. Nie, wenn dort noch eine übersprungene Datei liegt.
+    /// </summary>
+    private void MoveLeftovers(List<PlanEntry> entries, List<string> roots, PluginConfiguration cfg)
+    {
+        var pairs = new HashSet<(string Old, string New)>();
+        foreach (var e in entries.Where(e => e.Status == "move"))
+        {
+            var o = Path.GetDirectoryName(e.Source)!; var n = Path.GetDirectoryName(e.Target)!;
+            for (var level = e.Kind == "Episode" ? 2 : 1; level > 0; level--)   // Episode: Staffel- und Serienordner
+            {
+                if (roots.Contains(o) || roots.Contains(n)) break;
+                if (o != n) pairs.Add((o, n));
+                o = Path.GetDirectoryName(o)!; n = Path.GetDirectoryName(n)!;
+            }
+        }
+        var blocked = entries.Where(e => e.Status == "skipped").Select(e => e.Source).ToList();
+        foreach (var (o, n) in pairs.OrderByDescending(p => p.Old.Length))
+        {
+            if (!Directory.Exists(o)) continue;
+            var prefix = o + Path.DirectorySeparatorChar;
+            if (blocked.Any(b => b.StartsWith(prefix, StringComparison.Ordinal))) continue;
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(o).ToList())
+                {
+                    var t = Path.Combine(n, Path.GetFileName(f));
+                    if (File.Exists(t)) continue;
+                    _monitor.ReportFileSystemChangeBeginning(f);
+                    try { Directory.CreateDirectory(n); File.Move(f, t, overwrite: false); }
+                    finally { _monitor.ReportFileSystemChangeComplete(f, false); }
+                }
+                if (cfg.RemoveEmptyFolders) CleanupEmpty(o, roots);
+            }
+            catch (Exception ex) { _log.LogWarning(ex, "MediaOrganizer: Restdateien aus {Dir} nicht verschoben", o); }
         }
     }
 
