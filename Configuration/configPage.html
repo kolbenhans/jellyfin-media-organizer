@@ -12,7 +12,6 @@
             <p>Benennt Filme und Serien anhand der Jellyfin-Metadaten (IMDb, TVDB, TMDb) um und sortiert sie in Ordner,
                innerhalb des jeweiligen Bibliotheksordners. Erst <b>Vorschau</b>, dann <b>Umbenennen</b>.</p>
 
-            <div id="MoBusy" style="display:none;margin:0 0 1em 0;padding:.6em .9em;border-left:4px solid #e8a400;background:rgba(232,164,0,.12)"></div>
 
             <div id="MoChips" style="margin:0 0 1em 0">
                 <div class="fieldDescription">Platzhalter ins aktive Feld einf&uuml;gen:</div>
@@ -112,6 +111,8 @@
                     <label class="selectLabel" for="LibrarySelect">Bibliothek</label>
                     <select id="LibrarySelect" is="emby-select"></select>
                 </div>
+
+    <div id="MoBusy" style="display:none;margin:0 0 .8em 0;padding:.6em .9em;border-left:4px solid #e8a400;background:rgba(232,164,0,.12)"></div>
 
                 <div>
                     <button id="BtnSave" type="submit" class="raised button-submit block emby-button"><span>Einstellungen speichern</span></button>
