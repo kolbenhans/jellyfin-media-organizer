@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.1.0.0",
+        "changelog": "Neue Platzhalter (Originaltitel, Studio, Regie, Movieset, Aufloesung, Codecs, Sprachen u.a.), bedingte Bloecke, MediaElch-Bereinigung, Leerzeichen-Ersatz, mehrteilige Filme und Versionen, DVD-/BluRay-Ordner, Gross-/Kleinschreibung",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/kolbenhans/jellyfin-media-organizer/releases/download/v1.1.0.0/MediaOrganizer_1.1.0.0.zip",
+        "checksum": "977a7ebd1f2f38c3c7b5d40eac20c6b5",
+        "timestamp": "2026-12-01T05:36:13Z"
+      },
+      {
         "version": "1.0.5.0",
         "changelog": "Umbenannte Serien-/Filmordner: Restdateien (poster.jpg, tvshow.nfo, Staffelbilder) werden mitverschoben, alter Ordner wird entfernt",
         "targetAbi": "12.4.0.0",

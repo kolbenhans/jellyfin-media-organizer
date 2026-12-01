@@ -11,7 +11,7 @@ namespace Jellyfin.Plugin.MediaOrganizer.Logic;
 
 public sealed record SidecarMove(string Source, string Target);
 
-public sealed record PlanEntry(string Kind, string Item, string Source, string Target, string Status, string? Reason, List<SidecarMove> Sidecars);
+public sealed record PlanEntry(string Kind, string Item, string Source, string Target, string Status, string? Reason, List<SidecarMove> Sidecars, bool IsDirectory = false);
 
 public sealed class RunResult
 {
@@ -28,12 +28,14 @@ public sealed class OrganizerService
 {
     private readonly ILibraryManager _library;
     private readonly ILibraryMonitor _monitor;
+    private readonly IMediaSourceManager _media;
     private readonly ILogger _log;
 
-    public OrganizerService(ILibraryManager library, ILibraryMonitor monitor, ILogger log)
+    public OrganizerService(ILibraryManager library, ILibraryMonitor monitor, IMediaSourceManager media, ILogger log)
     {
         _library = library;
         _monitor = monitor;
+        _media = media;
         _log = log;
     }
 
@@ -60,14 +62,15 @@ public sealed class OrganizerService
 
         foreach (var item in _library.GetItemList(query).OrderBy(i => i.Path, StringComparer.OrdinalIgnoreCase))
         {
-            var entry = Plan(item, roots, cfg, seenSources, plannedTargets);
-            if (entry is null) continue;
-            result.Entries.Add(entry);
-            switch (entry.Status)
+            foreach (var entry in PlanItem(item, roots, cfg, seenSources, plannedTargets))
             {
-                case "move": break;
-                case "unchanged": result.Unchanged++; break;
-                default: result.Skipped++; break;
+                result.Entries.Add(entry);
+                switch (entry.Status)
+                {
+                    case "move": break;
+                    case "unchanged": result.Unchanged++; break;
+                    default: result.Skipped++; break;
+                }
             }
         }
 
@@ -99,83 +102,170 @@ public sealed class OrganizerService
         return result;
     }
 
-    private PlanEntry? Plan(BaseItem item, List<string> roots, PluginConfiguration cfg, HashSet<string> seenSources, HashSet<string> plannedTargets)
+    private List<PlanEntry> PlanItem(BaseItem item, List<string> roots, PluginConfiguration cfg, HashSet<string> seenSources, HashSet<string> plannedTargets)
     {
+        var list = new List<PlanEntry>();
         var source = item.Path;
-        var kind = item is Episode ? "Episode" : "Film";
-        var label = item is Episode ep0 ? $"{ep0.SeriesName} S{ep0.ParentIndexNumber:00}E{ep0.IndexNumber:00}" : item.Name;
+        if (string.IsNullOrWhiteSpace(source) || !seenSources.Add(source)) return list;   // gleiche Datei nur einmal planen
 
-        if (string.IsNullOrWhiteSpace(source)) return null;
-        if (!seenSources.Add(source)) return null;   // gleiche Datei nur einmal planen
-        if (!File.Exists(source)) return Skip(kind, label, source, "keine einzelne Videodatei (Ordner/Disc-Struktur oder Datei fehlt)");
+        var video = item as Video;
+        // Zweitversion (z. B. 4K neben 1080p): Titel, Jahr usw. kommen vom Haupteintrag
+        var isVersion = video?.PrimaryVersionId.HasValue == true;
+        var valueItem = isVersion && _library.GetItemById(video!.PrimaryVersionId!.Value) is { } primary ? primary : item;
+        var isEpisode = valueItem is Episode;
+        var kind = isEpisode ? "Episode" : "Film";
+        var label = valueItem is Episode e0 ? $"{e0.SeriesName} S{e0.ParentIndexNumber:00}E{e0.IndexNumber:00}" : valueItem.Name;
 
-        // Mehrteilige Filme (-part1/-part2) und Versionen (z. B. 1080p/4K) hängen an Dateinamen: nicht anfassen
-        if (item is Video video && (video.AdditionalParts.Length > 0 || video.LocalAlternateVersions.Length > 0 || video.PrimaryVersionId.HasValue))
-            return Skip(kind, label, source, "mehrteilig oder mit mehreren Versionen, bitte von Hand umbenennen");
+        // DVD-/BluRay-Ordner: der Ordner selbst wird umbenannt und verschoben, nie sein Inhalt
+        var isDisc = video is not null && video.VideoType is VideoType.Dvd or VideoType.BluRay && Directory.Exists(source);
+        if (!isDisc && !File.Exists(source)) { list.Add(Skip(kind, label, source, "Datei fehlt oder keine einzelne Videodatei")); return list; }
 
         var root = roots.Where(r => source.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                         .OrderByDescending(r => r.Length).FirstOrDefault();
-        if (root is null) return Skip(kind, label, source, "liegt in keinem Bibliotheksordner");
+        if (root is null) { list.Add(Skip(kind, label, source, "liegt in keinem Bibliotheksordner")); return list; }
 
-        string folderPath;
-        string fileBase;
+        // Teile eines mehrteiligen Films/einer Folge (-part1, -part2): Hauptdatei zuerst
+        var parts = new List<string> { source };
+        if (!isDisc && video is not null) { parts.AddRange(video.AdditionalParts); foreach (var extra in video.AdditionalParts) seenSources.Add(extra); }
+        var multi = parts.Count > 1;
 
-        if (item is Episode ep)
+        var v = Values(valueItem, cfg, item, video, isDisc, out var skipReason);
+        if (skipReason is not null) { list.Add(Skip(kind, label, source, skipReason)); return list; }
+
+        var template = isEpisode
+            ? (multi ? cfg.EpisodePartFileTemplate : isVersion ? cfg.EpisodeVersionFileTemplate : cfg.EpisodeFileTemplate)
+            : (multi ? cfg.MoviePartFileTemplate : isVersion ? cfg.MovieVersionFileTemplate : cfg.MovieFileTemplate);
+
+        string dirPath;
+        if (isEpisode)
         {
-            var series = ep.Series;
-            if (series is null) return Skip(kind, label, source, "keiner Serie zugeordnet");
-            if (ep.IndexNumber is null || ep.ParentIndexNumber is null) return Skip(kind, label, source, "Staffel- oder Episodennummer fehlt in den Metadaten");
-
-            var v = Values(series, series.Name, series.ProductionYear);
-            v["season"] = ep.ParentIndexNumber.Value;
-            v["episode"] = ep.IndexNumber.Value;
-            v["episodeend"] = ep.IndexNumberEnd;
-            // Jellyfins Platzhaltername "Episode N" gilt als fehlender Episodentitel
-            v["episodetitle"] = string.IsNullOrWhiteSpace(ep.Name) || ep.Name == $"Episode {ep.IndexNumber}" ? null : ep.Name;
-
             var seriesDir = Clean(cfg.SeriesFolderTemplate, v, cfg, false);
             var seasonDir = Clean(cfg.SeasonFolderTemplate, v, cfg, false);
-            fileBase = Clean(cfg.EpisodeFileTemplate, v, cfg, true);
-            if (seriesDir.Length == 0 || seasonDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
-            folderPath = Path.Combine(root, seriesDir, seasonDir);
+            if (seriesDir.Length == 0 || seasonDir.Length == 0) { list.Add(Skip(kind, label, source, "Vorlage ergibt einen leeren Namen")); return list; }
+            dirPath = Path.Combine(root, seriesDir, seasonDir);
         }
         else
         {
-            var v = Values(item, item.Name, item.ProductionYear);
             var movieDir = Clean(cfg.MovieFolderTemplate, v, cfg, false);
-            fileBase = Clean(cfg.MovieFileTemplate, v, cfg, true);
-            if (movieDir.Length == 0 || fileBase.Length == 0) return Skip(kind, label, source, "Vorlage ergibt einen leeren Namen");
-            folderPath = Path.Combine(root, movieDir);
+            if (movieDir.Length == 0) { list.Add(Skip(kind, label, source, "Vorlage ergibt einen leeren Namen")); return list; }
+            dirPath = Path.Combine(root, movieDir);
         }
 
-        var target = Path.GetFullPath(Path.Combine(folderPath, fileBase + Path.GetExtension(source)));
-        if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) return Skip(kind, label, source, "Zielpfad läge außerhalb der Bibliothek");
-
-        if (string.Equals(target, source, StringComparison.Ordinal))
+        for (var i = 0; i < parts.Count; i++)
         {
-            plannedTargets.Add(target);
-            return new PlanEntry(kind, label, source, target, "unchanged", null, new());
-        }
-        if (!plannedTargets.Add(target)) return Skip(kind, label, source, "Zieldatei wird bereits von einer anderen Datei belegt", target);
-        if (File.Exists(target) || Directory.Exists(target)) return Skip(kind, label, source, "Zieldatei existiert bereits", target);
+            var partSource = parts[i];
+            var partLabel = multi ? $"{label} (Teil {i + 1})" : label;
+            v["partno"] = multi ? i + 1 : null;
+            var fileBase = Clean(template, v, cfg, true);
+            if (fileBase.Length == 0) { list.Add(Skip(kind, partLabel, partSource, "Vorlage ergibt einen leeren Namen")); continue; }
+            if (!isDisc && !File.Exists(partSource)) { list.Add(Skip(kind, partLabel, partSource, "Datei fehlt")); continue; }
 
-        var sidecars = new List<SidecarMove>();
-        if (cfg.MoveSidecarFiles)
-        {
-            var srcDir = Path.GetDirectoryName(source)!;
-            var srcBase = Path.GetFileNameWithoutExtension(source);
-            foreach (var f in Directory.EnumerateFiles(srcDir))
+            string target;
+            if (isDisc) target = isEpisode ? Path.Combine(dirPath, fileBase) : dirPath;
+            else target = Path.Combine(dirPath, fileBase + Path.GetExtension(partSource));
+            target = Path.GetFullPath(target);
+            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) { list.Add(Skip(kind, partLabel, partSource, "Zielpfad läge außerhalb der Bibliothek")); continue; }
+
+            if (string.Equals(target, partSource, StringComparison.Ordinal))
             {
-                if (string.Equals(f, source, StringComparison.Ordinal)) continue;
-                var suffix = SidecarMatcher.Suffix(srcBase, Path.GetFileName(f));
-                if (suffix is null) continue;
-                var scTarget = Path.Combine(folderPath, fileBase + suffix);
-                if (File.Exists(scTarget) || !plannedTargets.Add(scTarget)) continue;   // nichts überschreiben
-                sidecars.Add(new SidecarMove(f, scTarget));
+                plannedTargets.Add(target);
+                list.Add(new PlanEntry(kind, partLabel, partSource, target, "unchanged", null, new(), isDisc));
+                continue;
             }
+            if (!plannedTargets.Add(target)) { list.Add(Skip(kind, partLabel, partSource, "Ziel wird bereits von einer anderen Datei belegt", target)); continue; }
+            // Nur Groß-/Kleinschreibung anders: dasselbe Objekt auf Dateisystemen ohne Unterscheidung, kein Konflikt
+            if (!string.Equals(target, partSource, StringComparison.OrdinalIgnoreCase) && (File.Exists(target) || Directory.Exists(target)))
+            { list.Add(Skip(kind, partLabel, partSource, "Ziel existiert bereits", target)); continue; }
+
+            var sidecars = new List<SidecarMove>();
+            if (cfg.MoveSidecarFiles && !isDisc)
+            {
+                var srcDir = Path.GetDirectoryName(partSource)!;
+                var srcBase = Path.GetFileNameWithoutExtension(partSource);
+                foreach (var f in Directory.EnumerateFiles(srcDir))
+                {
+                    if (parts.Contains(f, StringComparer.Ordinal)) continue;
+                    var suffix = SidecarMatcher.Suffix(srcBase, Path.GetFileName(f));
+                    if (suffix is null) continue;
+                    var scTarget = Path.Combine(dirPath, fileBase + suffix);
+                    if (File.Exists(scTarget) || !plannedTargets.Add(scTarget)) continue;   // nichts überschreiben
+                    sidecars.Add(new SidecarMove(f, scTarget));
+                }
+            }
+            list.Add(new PlanEntry(kind, partLabel, partSource, target, "move", null, sidecars, isDisc));
+        }
+        return list;
+    }
+
+    /// <summary>Alle Platzhalterwerte eines Eintrags. Fehlende Pflichtwerte (Staffel/Episode) ergeben einen Überspringen-Grund.</summary>
+    private Dictionary<string, object?> Values(BaseItem valueItem, PluginConfiguration cfg, BaseItem streamItem, Video? video, bool isDisc, out string? skipReason)
+    {
+        skipReason = null;
+        BaseItem meta = valueItem;
+        Dictionary<string, object?> v;
+
+        if (valueItem is Episode ep)
+        {
+            var series = ep.Series;
+            if (series is null) { skipReason = "keiner Serie zugeordnet"; return new(); }
+            if (ep.IndexNumber is null || ep.ParentIndexNumber is null) { skipReason = "Staffel- oder Episodennummer fehlt in den Metadaten"; return new(); }
+            meta = series;
+            v = Values(series, series.Name, series.ProductionYear);
+            v["showtitle"] = series.Name;
+            v["season"] = ep.ParentIndexNumber.Value;
+            v["seasonname"] = ep.Season?.Name;
+            v["episode"] = ep.IndexNumber.Value;
+            v["episodeend"] = ep.IndexNumberEnd;
+            v["episodeyear"] = ep.PremiereDate?.Year;
+            // Jellyfins Platzhaltername "Episode N" gilt als fehlender Episodentitel
+            v["episodetitle"] = string.IsNullOrWhiteSpace(ep.Name) || ep.Name == $"Episode {ep.IndexNumber}" ? null : ep.Name;
+        }
+        else
+        {
+            v = Values(valueItem, valueItem.Name, valueItem.ProductionYear);
+            v["movieset"] = (valueItem as Movie)?.TmdbCollectionName;
         }
 
-        return new PlanEntry(kind, label, source, target, "move", null, sidecars);
+        v["originaltitle"] = string.IsNullOrWhiteSpace(meta.OriginalTitle) ? null : meta.OriginalTitle;
+        v["sorttitle"] = string.IsNullOrWhiteSpace(meta.ForcedSortName) ? null : meta.ForcedSortName;
+        v["studio"] = meta.Studios is { Length: > 0 } st ? string.Join(", ", st) : null;
+        try
+        {
+            var dirs = _library.GetPeople(meta).Where(p => p.Type == PersonKind.Director).Select(p => p.Name).Distinct().ToList();
+            v["director"] = dirs.Count > 0 ? string.Join(", ", dirs) : null;
+        }
+        catch (Exception ex) { _log.LogDebug(ex, "MediaOrganizer: Regisseure nicht lesbar"); }
+
+        var streams = _media.GetMediaStreams(streamItem.Id);
+        var vs = streams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
+        var audio = streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
+        v["videocodec"] = vs?.Codec;
+        v["resolution"] = Resolution(vs);
+        v["audiocodec"] = audio.FirstOrDefault()?.Codec;
+        v["channels"] = audio.FirstOrDefault()?.Channels;
+        v["audiolanguage"] = Langs(audio);
+        v["subtitlelanguage"] = Langs(streams.Where(s => s.Type == MediaStreamType.Subtitle));
+        v["bluray"] = video?.VideoType == VideoType.BluRay;
+        v["dvd"] = video?.VideoType == VideoType.Dvd;
+        v["3d"] = video?.Video3DFormat is not null;
+        return v;
+    }
+
+    private static string? Langs(IEnumerable<MediaStream> streams)
+    {
+        var l = streams.Select(s => s.Language).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
+        return l.Count > 0 ? string.Join("-", l) : null;
+    }
+
+    /// <summary>Wie MediaElch: "1080p", "720p", bei Zeilensprung "1080i". Breite zählt mit, damit Kinoformate (1920x800) als 1080p gelten.</summary>
+    internal static string? Resolution(MediaStream? s)
+    {
+        if (s is null) return null;
+        int w = s.Width ?? 0, h = s.Height ?? 0;
+        if (w == 0 && h == 0) return null;
+        var r = w >= 3700 || h >= 2100 ? "2160" : w >= 2500 || h >= 1400 ? "1440" : w >= 1850 || h >= 1000 ? "1080"
+              : w >= 1200 || h >= 700 ? "720" : h >= 560 ? "576" : h >= 460 ? "480" : h.ToString();
+        return r + (s.IsInterlaced ? "i" : "p");
     }
 
     private static Dictionary<string, object?> Values(BaseItem metaSource, string? title, int? year)
@@ -196,14 +286,13 @@ public sealed class OrganizerService
         };
     }
 
-    
-
     /// <summary>Vorlage ausfüllen und als Ordner- bzw. Dateiname bereinigen (ß-Option, Doppelpunkt-Ersatz, Schlusspunkte nur bei Ordnern).</summary>
     private static string Clean(string template, Dictionary<string, object?> v, PluginConfiguration cfg, bool isFile)
     {
         var rendered = TemplateEngine.Render(template, v);
         if (cfg.ReplaceSharpS) rendered = rendered.Replace("ß", "ss").Replace("ẞ", "SS");
-        return TemplateEngine.SanitizeSegment(rendered, cfg.ColonReplacementText, trimTrailingDots: !isFile);
+        var name = TemplateEngine.SanitizeSegment(rendered, cfg.ColonReplacementText, trimTrailingDots: !isFile);
+        return string.IsNullOrEmpty(cfg.SpaceReplacement) ? name : name.Replace(" ", cfg.SpaceReplacement);
     }
 
     private static PlanEntry Skip(string kind, string label, string source, string reason, string target = "")
@@ -211,16 +300,15 @@ public sealed class OrganizerService
 
     private void Execute(PlanEntry e)
     {
-        var targetDir = Path.GetDirectoryName(e.Target)!;
         var paths = new[] { e.Source, e.Target };
         foreach (var p in paths) _monitor.ReportFileSystemChangeBeginning(p);
         try
         {
-            Directory.CreateDirectory(targetDir);
-            File.Move(e.Source, e.Target, overwrite: false);
+            Directory.CreateDirectory(Path.GetDirectoryName(e.Target)!);
+            MovePath(e.Source, e.Target, e.IsDirectory);
             foreach (var sc in e.Sidecars)
             {
-                try { File.Move(sc.Source, sc.Target, overwrite: false); }
+                try { MovePath(sc.Source, sc.Target, false); }
                 catch (Exception ex) { _log.LogWarning(ex, "MediaOrganizer: Begleitdatei {File} nicht verschoben", sc.Source); }
             }
         }
@@ -230,6 +318,19 @@ public sealed class OrganizerService
         }
     }
 
+    /// <summary>Verschiebt Datei oder Ordner; bei reiner Änderung der Groß-/Kleinschreibung über einen Zwischennamen (wie MediaElch).</summary>
+    private static void MovePath(string src, string dst, bool isDir)
+    {
+        void Move(string a, string b) { if (isDir) Directory.Move(a, b); else File.Move(a, b, overwrite: false); }
+        if (string.Equals(src, dst, StringComparison.OrdinalIgnoreCase))
+        {
+            var tmp = src + ".mo_tmp";
+            Move(src, tmp);
+            Move(tmp, dst);
+        }
+        else Move(src, dst);
+    }
+
     /// <summary>
     /// Umbenannte Ordner: übrig gebliebene Dateien (poster.jpg, tvshow.nfo, season01-poster.jpg ...) mitnehmen,
     /// sonst bleibt der alte Ordner zurück. Nie, wenn dort noch eine übersprungene Datei liegt.
@@ -237,7 +338,7 @@ public sealed class OrganizerService
     private void MoveLeftovers(List<PlanEntry> entries, List<string> roots, PluginConfiguration cfg)
     {
         var pairs = new HashSet<(string Old, string New)>();
-        foreach (var e in entries.Where(e => e.Status == "move"))
+        foreach (var e in entries.Where(e => e.Status == "move" && !e.IsDirectory))
         {
             var o = Path.GetDirectoryName(e.Source)!; var n = Path.GetDirectoryName(e.Target)!;
             for (var level = e.Kind == "Episode" ? 2 : 1; level > 0; level--)   // Episode: Staffel- und Serienordner

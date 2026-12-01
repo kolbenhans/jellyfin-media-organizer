@@ -41,11 +41,35 @@
                     <label class="inputLabel inputLabelUnfocused" for="EpisodeFileTemplate">Serie &ndash; Episodendatei</label>
                     <input id="EpisodeFileTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="EpisodeFileTemplate_Preview"></div>
-                    <div class="fieldDescription">
-                        Platzhalter: {title} {year} {imdb} {tvdb} {tmdb} {season} {episode} {episodeEnd} {episodeTitle}.
-                        Zahlen mit Nullen auff&uuml;llen: {season:00}. Fehlende Werte fallen samt leerer Klammer weg.
-                        Beispiel mit ID: <code>{title} ({year}) [imdbid-{imdb}]</code>
-                    </div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="MoviePartFileTemplate">Film &ndash; Datei bei mehreren Teilen (<code>{partno}</code>)</label>
+                    <input id="MoviePartFileTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="MoviePartFileTemplate_Preview"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="MovieVersionFileTemplate">Film &ndash; zus&auml;tzliche Version (z.&nbsp;B. 4K neben 1080p)</label>
+                    <input id="MovieVersionFileTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="MovieVersionFileTemplate_Preview"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="EpisodePartFileTemplate">Serie &ndash; Episodendatei bei mehreren Teilen</label>
+                    <input id="EpisodePartFileTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="EpisodePartFileTemplate_Preview"></div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="EpisodeVersionFileTemplate">Serie &ndash; zus&auml;tzliche Version einer Episode</label>
+                    <input id="EpisodeVersionFileTemplate" type="text" is="emby-input" />
+                    <div class="fieldDescription" id="EpisodeVersionFileTemplate_Preview"></div>
+                </div>
+                <div class="fieldDescription" style="margin-bottom:1em">
+                    <b>Platzhalter</b> (leer = fehlt, samt leerer Klammer):<br>
+                    Alle: <code>{title} {year} {imdb} {tvdb} {tmdb} {originaltitle} {sorttitle} {director} {studio} {movieset}</code><br>
+                    Serie: <code>{showtitle} {season} {seasonname} {episode} {episodeend} {episodetitle} {episodeyear}</code><br>
+                    Datei: <code>{resolution} {videocodec} {audiocodec} {channels} {audiolanguage} {subtitlelanguage} {partno}</code><br>
+                    Zahlen auff&uuml;llen: <code>{season:00}</code>. Gro&szlig;/klein: <code>{title|lower}</code> <code>{title|upper}</code>.<br>
+                    Bedingter Text (nur wenn Wert da ist, wie bei MediaElch): <code>{imdb} [imdbid-{imdb}]{/imdb}</code>; ebenso <code>{bluray}</code> <code>{dvd}</code> <code>{3d}</code>.
+                    Die Schreibweise <code>&lt;title&gt;</code> wird wie <code>{title}</code> behandelt.
                 </div>
                 <div class="selectContainer">
                     <label class="selectLabel" for="ColonMode">Doppelpunkt im Titel</label>
@@ -54,6 +78,15 @@
                         <option value="Remove">entfernen (12:00 &rarr; 1200)</option>
                         <option value="SpaceDash">durch &bdquo; -&ldquo; ersetzen (Avengers - Endgame)</option>
                         <option value="Dash">durch &bdquo;-&ldquo; ersetzen (Avengers-Endgame)</option>
+                    </select>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="SpaceReplacement">Leerzeichen in Namen</label>
+                    <select id="SpaceReplacement" is="emby-select">
+                        <option value="">beibehalten</option>
+                        <option value=".">durch Punkt ersetzen (Alien.1979)</option>
+                        <option value="_">durch Unterstrich ersetzen (Alien_1979)</option>
+                        <option value="-">durch Bindestrich ersetzen (Alien-1979)</option>
                     </select>
                 </div>
                 <label class="checkboxContainer">
@@ -94,32 +127,46 @@
         (function () {
             var pluginId = '6b0d5f3e-8a41-4c27-9e5d-2f7a1c9b4d63';
             var page = document.querySelector('#MediaOrganizerPage');
-            var fields = ['MovieFolderTemplate', 'MovieFileTemplate', 'SeriesFolderTemplate', 'SeasonFolderTemplate', 'EpisodeFileTemplate'];
+            var fields = ['MovieFolderTemplate', 'MovieFileTemplate', 'MoviePartFileTemplate', 'MovieVersionFileTemplate', 'SeriesFolderTemplate', 'SeasonFolderTemplate', 'EpisodeFileTemplate', 'EpisodePartFileTemplate', 'EpisodeVersionFileTemplate'];
             var checks = ['ReplaceSharpS', 'MoveSidecarFiles', 'RemoveEmptyFolders'];
             var colonText = { Space: ' ', Remove: '', SpaceDash: ' -', Dash: '-' };
             var $ = function (id) { return page.querySelector('#' + id); };
             var pick = function (o, k) { return o[k] !== undefined ? o[k] : o[k.charAt(0).toLowerCase() + k.slice(1)]; };
 
             // Beispielwerte für die Live-Vorschau (Film: Alien, Serie: Breaking Bad S01E05)
-            var sampleMovie = { title: 'Alien', year: 1979, imdb: 'tt0078748', tvdb: '', tmdb: '348' };
-            var sampleEpisode = { title: 'Breaking Bad', year: 2008, imdb: 'tt0903747', tvdb: '81189', tmdb: '1396', season: 1, episode: 5, episodeend: null, episodetitle: 'Gray Matter' };
-            var chips = ['title', 'year', 'imdb', 'tvdb', 'tmdb', 'season', 'episode', 'episodeEnd', 'episodeTitle'];
+            var common = { resolution: '1080p', videocodec: 'hevc', audiocodec: 'dts', channels: 6, audiolanguage: 'ger-eng', subtitlelanguage: 'ger', bluray: false, dvd: false, '3d': false, partno: 2 };
+            var sampleMovie = Object.assign({ title: 'Alien', year: 1979, imdb: 'tt0078748', tvdb: '', tmdb: '348', originaltitle: 'Alien', sorttitle: '', director: 'Ridley Scott', studio: '20th Century Fox', movieset: 'Alien Collection' }, common);
+            var sampleEpisode = Object.assign({ title: 'Breaking Bad', showtitle: 'Breaking Bad', year: 2008, imdb: 'tt0903747', tvdb: '81189', tmdb: '1396', originaltitle: 'Breaking Bad', sorttitle: '', director: '', studio: 'AMC', movieset: '', season: 1, seasonname: 'Season 1', episode: 5, episodeend: null, episodetitle: 'Gray Matter', episodeyear: 2008 }, common);
+            var chips = ['title', 'year', 'imdb', 'tvdb', 'tmdb', 'originaltitle', 'sorttitle', 'director', 'studio', 'movieset',
+                'showtitle', 'season', 'seasonname', 'episode', 'episodeend', 'episodetitle', 'episodeyear',
+                'resolution', 'videocodec', 'audiocodec', 'channels', 'audiolanguage', 'subtitlelanguage', 'partno'];
 
+            function truthy(x) { return x !== undefined && x !== null && x !== '' && x !== false; }
+
+            // Spiegelt TemplateEngine.cs (Server) für die Vorschau
             function render(tpl, v) {
-                var s = tpl.replace(/\{([A-Za-z]+)(?::(0+))?\}/g, function (m, name, fmt) {
-                    name = name.toLowerCase();
-                    var x = v[name];
-                    if (x === undefined || x === null || x === '') return '';
-                    if (typeof x === 'number' && fmt) { var t = String(x); while (t.length < fmt.length) t = '0' + t; return t; }
-                    return String(x);
+                var s = tpl.replace(/<([A-Za-z0-9]+)>/g, '{$1}');
+                var block = /\{([A-Za-z0-9]+)\}((?:(?!\{\/\1\})[\s\S])*?)\{\/\1\}/i;
+                for (var i = 0; i < 10 && block.test(s); i++)
+                    s = s.replace(block, function (m, name, body) { return truthy(v[name.toLowerCase()]) ? body : ''; });
+                s = s.replace(/\{([A-Za-z0-9]+)(?::(0+))?(?:\|([A-Za-z]+))?\}/g, function (m, name, fmt, fn) {
+                    var x = v[name.toLowerCase()];
+                    if (x === undefined || x === null || x === '' || typeof x === 'boolean') return '';
+                    var t = String(x);
+                    if (typeof x === 'number' && fmt) { while (t.length < fmt.length) t = '0' + t; }
+                    fn = (fn || '').toLowerCase();
+                    return fn === 'lower' ? t.toLowerCase() : fn === 'upper' ? t.toUpperCase() : t;
                 });
-                s = s.replace(/\(\s*\)|\[\s*\]/g, '').replace(/\s+/g, ' ').replace(/(\s-)+\s*$/, '').replace(/\s+-\s+-\s+/g, ' - ');
+                s = s.replace(/\(\s*\)|\[\s*\]/g, '').replace(/\s+/g, ' ').replace(/(\s-)+\s*$/, '').replace(/\s+-\s+-\s+/g, ' - ').trim();
                 if ($('ReplaceSharpS').checked) s = s.replace(/ß/g, 'ss');
-                return s.replace(/:/g, colonText[$('ColonMode').value] || '').replace(/[<>"\/\\|?*]/g, '').replace(/\s+/g, ' ').trim();
+                s = s.replace(/:/g, colonText[$('ColonMode').value] || '').replace(/[<>"\/\\|]/g, ' ').replace(/[?*$]/g, '').replace(/\s+/g, ' ').trim().replace(/^[. ]+/, '');
+                var sp = $('SpaceReplacement').value;
+                return sp ? s.split(' ').join(sp) : s;
             }
 
             function preview() {
-                var map = { MovieFolderTemplate: sampleMovie, MovieFileTemplate: sampleMovie, SeriesFolderTemplate: sampleEpisode, SeasonFolderTemplate: sampleEpisode, EpisodeFileTemplate: sampleEpisode };
+                var map = { MovieFolderTemplate: sampleMovie, MovieFileTemplate: sampleMovie, MoviePartFileTemplate: sampleMovie, MovieVersionFileTemplate: sampleMovie,
+                    SeriesFolderTemplate: sampleEpisode, SeasonFolderTemplate: sampleEpisode, EpisodeFileTemplate: sampleEpisode, EpisodePartFileTemplate: sampleEpisode, EpisodeVersionFileTemplate: sampleEpisode };
                 Object.keys(map).forEach(function (f) {
                     var ext = f.indexOf('File') >= 0 ? '.mkv' : '';
                     $(f + '_Preview').textContent = 'Beispiel: ' + render($(f).value, map[f]) + ext;
@@ -158,6 +205,7 @@
                     fields.forEach(function (f) { $(f).value = pick(c, f) || ''; });
                     checks.forEach(function (f) { $(f).checked = !!pick(c, f); });
                     $('ColonMode').value = pick(c, 'ColonMode') || 'Space';
+                    $('SpaceReplacement').value = pick(c, 'SpaceReplacement') || '';
                     preview();
                     return ApiClient.getJSON(ApiClient.getUrl('MediaOrganizer/Libraries'));
                 }).then(function (libs) {
@@ -180,6 +228,7 @@
                     fields.forEach(function (f) { c[f] = $(f).value; });
                     checks.forEach(function (f) { c[f] = $(f).checked; });
                     c.ColonMode = $('ColonMode').value;
+                    c.SpaceReplacement = $('SpaceReplacement').value;
                     return ApiClient.updatePluginConfiguration(pluginId, c);
                 });
             }
@@ -233,6 +282,7 @@
                 save().then(Dashboard.processPluginConfigurationUpdateResult);
             });
             $('ColonMode').addEventListener('change', preview);
+            $('SpaceReplacement').addEventListener('change', preview);
             $('ReplaceSharpS').addEventListener('change', preview);
             $('BtnPreview').addEventListener('click', function () { run(true); });
             $('BtnApply').addEventListener('click', function () {

@@ -15,12 +15,14 @@ public class OrganizerController : ControllerBase
     private static readonly SemaphoreSlim RunLock = new(1, 1);
     private readonly ILibraryManager _library;
     private readonly ILibraryMonitor _monitor;
+    private readonly IMediaSourceManager _media;
     private readonly ILoggerFactory _loggers;
 
-    public OrganizerController(ILibraryManager library, ILibraryMonitor monitor, ILoggerFactory loggers)
+    public OrganizerController(ILibraryManager library, ILibraryMonitor monitor, IMediaSourceManager media, ILoggerFactory loggers)
     {
         _library = library;
         _monitor = monitor;
+        _media = media;
         _loggers = loggers;
     }
 
@@ -40,7 +42,7 @@ public class OrganizerController : ControllerBase
             return Conflict("Es läuft bereits ein Durchgang.");
         try
         {
-            var svc = new OrganizerService(_library, _monitor, _loggers.CreateLogger<OrganizerService>());
+            var svc = new OrganizerService(_library, _monitor, _media, _loggers.CreateLogger<OrganizerService>());
             return await Task.Run(() => svc.Run(libraryId, dryRun, cfg));
         }
         finally
