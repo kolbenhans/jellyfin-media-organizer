@@ -129,12 +129,14 @@ public sealed class OrganizerService
         if (!isDisc && video is not null) { parts.AddRange(video.AdditionalParts); foreach (var extra in video.AdditionalParts) seenSources.Add(extra); }
         var multi = parts.Count > 1;
 
-        var v = Values(valueItem, cfg, item, video, isDisc, out var skipReason);
-        if (skipReason is not null) { list.Add(Skip(kind, label, source, skipReason)); return list; }
-
         var template = isEpisode
             ? (multi ? cfg.EpisodePartFileTemplate : isVersion ? cfg.EpisodeVersionFileTemplate : cfg.EpisodeFileTemplate)
             : (multi ? cfg.MoviePartFileTemplate : isVersion ? cfg.MovieVersionFileTemplate : cfg.MovieFileTemplate);
+
+        // Teure Abfragen (Streams, Personen) nur, wenn eine der benutzten Vorlagen den Platzhalter braucht
+        var used = string.Join(' ', template, isEpisode ? cfg.SeriesFolderTemplate + cfg.SeasonFolderTemplate : cfg.MovieFolderTemplate);
+        var v = Values(valueItem, item, video, used, out var skipReason);
+        if (skipReason is not null) { list.Add(Skip(kind, label, source, skipReason)); return list; }
 
         string dirPath;
         if (isEpisode)
@@ -198,9 +200,10 @@ public sealed class OrganizerService
     }
 
     /// <summary>Alle Platzhalterwerte eines Eintrags. Fehlende Pflichtwerte (Staffel/Episode) ergeben einen Überspringen-Grund.</summary>
-    private Dictionary<string, object?> Values(BaseItem valueItem, PluginConfiguration cfg, BaseItem streamItem, Video? video, bool isDisc, out string? skipReason)
+    private Dictionary<string, object?> Values(BaseItem valueItem, BaseItem streamItem, Video? video, string used, out string? skipReason)
     {
         skipReason = null;
+        bool Need(string n) => used.Contains(n, StringComparison.OrdinalIgnoreCase);
         BaseItem meta = valueItem;
         Dictionary<string, object?> v;
 
@@ -213,7 +216,7 @@ public sealed class OrganizerService
             v = Values(series, series.Name, series.ProductionYear);
             v["showtitle"] = series.Name;
             v["season"] = ep.ParentIndexNumber.Value;
-            v["seasonname"] = ep.Season?.Name;
+            v["seasonname"] = Need("seasonname") ? ep.Season?.Name : null;
             v["episode"] = ep.IndexNumber.Value;
             v["episodeend"] = ep.IndexNumberEnd;
             v["episodeyear"] = ep.PremiereDate?.Year;
@@ -229,26 +232,39 @@ public sealed class OrganizerService
         v["originaltitle"] = string.IsNullOrWhiteSpace(meta.OriginalTitle) ? null : meta.OriginalTitle;
         v["sorttitle"] = string.IsNullOrWhiteSpace(meta.ForcedSortName) ? null : meta.ForcedSortName;
         v["studio"] = meta.Studios is { Length: > 0 } st ? string.Join(", ", st) : null;
-        try
-        {
-            var dirs = _library.GetPeople(meta).Where(p => p.Type == PersonKind.Director).Select(p => p.Name).Distinct().ToList();
-            v["director"] = dirs.Count > 0 ? string.Join(", ", dirs) : null;
-        }
-        catch (Exception ex) { _log.LogDebug(ex, "MediaOrganizer: Regisseure nicht lesbar"); }
+        if (Need("director")) v["director"] = Directors(meta);
 
-        var streams = _media.GetMediaStreams(streamItem.Id);
-        var vs = streams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
-        var audio = streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
-        v["videocodec"] = vs?.Codec;
-        v["resolution"] = Resolution(vs);
-        v["audiocodec"] = audio.FirstOrDefault()?.Codec;
-        v["channels"] = audio.FirstOrDefault()?.Channels;
-        v["audiolanguage"] = Langs(audio);
-        v["subtitlelanguage"] = Langs(streams.Where(s => s.Type == MediaStreamType.Subtitle));
+        if (new[] { "resolution", "videocodec", "audiocodec", "channels", "audiolanguage", "subtitlelanguage" }.Any(Need))
+        {
+            var streams = _media.GetMediaStreams(streamItem.Id);
+            var vs = streams.FirstOrDefault(s => s.Type == MediaStreamType.Video);
+            var audio = streams.Where(s => s.Type == MediaStreamType.Audio).ToList();
+            v["videocodec"] = vs?.Codec;
+            v["resolution"] = Resolution(vs);
+            v["audiocodec"] = audio.FirstOrDefault()?.Codec;
+            v["channels"] = audio.FirstOrDefault()?.Channels;
+            v["audiolanguage"] = Langs(audio);
+            v["subtitlelanguage"] = Langs(streams.Where(s => s.Type == MediaStreamType.Subtitle));
+        }
         v["bluray"] = video?.VideoType == VideoType.BluRay;
         v["dvd"] = video?.VideoType == VideoType.Dvd;
         v["3d"] = video?.Video3DFormat is not null;
         return v;
+    }
+
+    private readonly Dictionary<Guid, string?> _directors = new();
+
+    private string? Directors(BaseItem meta)
+    {
+        if (_directors.TryGetValue(meta.Id, out var cached)) return cached;   // pro Serie nur einmal
+        string? r = null;
+        try
+        {
+            var d = _library.GetPeople(meta).Where(p => p.Type == PersonKind.Director).Select(p => p.Name).Distinct().ToList();
+            if (d.Count > 0) r = string.Join(", ", d);
+        }
+        catch (Exception ex) { _log.LogDebug(ex, "MediaOrganizer: Regisseure nicht lesbar"); }
+        return _directors[meta.Id] = r;
     }
 
     private static string? Langs(IEnumerable<MediaStream> streams)
