@@ -12,6 +12,8 @@
             <p>Benennt Filme und Serien anhand der Jellyfin-Metadaten (IMDb, TVDB, TMDb) um und sortiert sie in Ordner,
                innerhalb des jeweiligen Bibliotheksordners. Erst <b>Vorschau</b>, dann <b>Umbenennen</b>.</p>
 
+            <div id="MoBusy" style="display:none;margin:0 0 1em 0;padding:.6em .9em;border-left:4px solid #e8a400;background:rgba(232,164,0,.12)"></div>
+
             <div id="MoChips" style="margin:0 0 1em 0">
                 <div class="fieldDescription">Platzhalter ins aktive Feld einf&uuml;gen:</div>
             </div>
@@ -238,6 +240,25 @@
                 });
             }
 
+            // Hinweis, solange der Server scannt oder andere Aufgaben laufen (Pfade in der Datenbank können dann veraltet sein)
+            var busyNow = false, timer = null;
+            function checkStatus() {
+                return ApiClient.getJSON(ApiClient.getUrl('MediaOrganizer/Status')).then(function (st) {
+                    var tasks = pick(st, 'Tasks') || [];
+                    busyNow = !!pick(st, 'Busy');
+                    var box = $('MoBusy');
+                    if (!tasks.length) { box.style.display = 'none'; return; }
+                    box.textContent = (busyNow ? 'Die Bibliothek wird gerade gescannt – Vorschau und Umbenennen besser erst danach. ' : 'Laufende Aufgaben: ')
+                        + tasks.map(function (t) {
+                            var pr = pick(t, 'Progress');
+                            return pick(t, 'Name') + (pr != null ? ' (' + Math.round(pr) + ' %)' : '');
+                        }).join(', ');
+                    box.style.display = '';
+                }, function () { });
+            }
+            function startPolling() { checkStatus(); if (!timer) timer = setInterval(checkStatus, 5000); }
+            function stopPolling() { if (timer) { clearInterval(timer); timer = null; } }
+
             function cell(tr, text) {
                 var td = document.createElement('td');
                 td.style.padding = '2px 8px 2px 0';
@@ -247,12 +268,12 @@
                 tr.appendChild(td);
             }
 
-            function run(dryRun) {
+            function run(dryRun, force) {
                 Dashboard.showLoadingMsg();
                 save().then(function () {
                     return ApiClient.ajax({
                         type: 'POST',
-                        url: ApiClient.getUrl('MediaOrganizer/Run', { libraryId: $('LibrarySelect').value, dryRun: dryRun }),
+                        url: ApiClient.getUrl('MediaOrganizer/Run', { libraryId: $('LibrarySelect').value, dryRun: dryRun, force: !!force }),
                         dataType: 'json'
                     });
                 }).then(function (r) {
@@ -281,7 +302,8 @@
                 });
             }
 
-            page.addEventListener('pageshow', load);
+            page.addEventListener('pageshow', function () { load(); startPolling(); });
+            page.addEventListener('pagehide', stopPolling);
             $('MediaOrganizerForm').addEventListener('submit', function (e) {
                 e.preventDefault();
                 save().then(Dashboard.processPluginConfigurationUpdateResult);
@@ -292,7 +314,11 @@
             $('NormalizeDashes').addEventListener('change', preview);
             $('BtnPreview').addEventListener('click', function () { run(true); });
             $('BtnApply').addEventListener('click', function () {
-                if (confirm('Dateien jetzt wirklich umbenennen und verschieben? Vorher am besten die Vorschau prüfen.')) run(false);
+                if (!confirm('Dateien jetzt wirklich umbenennen und verschieben? Vorher am besten die Vorschau prüfen.')) return;
+                checkStatus().then(function () {
+                    if (busyNow && !confirm('Die Bibliothek wird gerade gescannt. Die Pfade in Jellyfin sind evtl. noch nicht aktuell. Trotzdem umbenennen?')) return;
+                    run(false, busyNow);
+                });
             });
         })();
     </script>
