@@ -90,6 +90,10 @@
                     </select>
                 </div>
                 <label class="checkboxContainer">
+                    <input id="NormalizeDashes" type="checkbox" is="emby-checkbox" />
+                    <span>Gedankenstriche (&ndash; &mdash;) durch normalen Bindestrich ersetzen</span>
+                </label>
+                <label class="checkboxContainer">
                     <input id="ReplaceSharpS" type="checkbox" is="emby-checkbox" />
                     <span>&szlig; in Titeln durch &bdquo;ss&ldquo; ersetzen (&bdquo;Der gro&szlig;e Wurf&ldquo; &rarr; &bdquo;Der grosse Wurf&ldquo;)</span>
                 </label>
@@ -128,7 +132,7 @@
             var pluginId = '6b0d5f3e-8a41-4c27-9e5d-2f7a1c9b4d63';
             var page = document.querySelector('#MediaOrganizerPage');
             var fields = ['MovieFolderTemplate', 'MovieFileTemplate', 'MoviePartFileTemplate', 'MovieVersionFileTemplate', 'SeriesFolderTemplate', 'SeasonFolderTemplate', 'EpisodeFileTemplate', 'EpisodePartFileTemplate', 'EpisodeVersionFileTemplate'];
-            var checks = ['ReplaceSharpS', 'MoveSidecarFiles', 'RemoveEmptyFolders'];
+            var checks = ['NormalizeDashes', 'ReplaceSharpS', 'MoveSidecarFiles', 'RemoveEmptyFolders'];
             var colonText = { Space: ' ', Remove: '', SpaceDash: ' -', Dash: '-' };
             var $ = function (id) { return page.querySelector('#' + id); };
             var pick = function (o, k) { return o[k] !== undefined ? o[k] : o[k.charAt(0).toLowerCase() + k.slice(1)]; };
@@ -158,6 +162,7 @@
                     return fn === 'lower' ? t.toLowerCase() : fn === 'upper' ? t.toUpperCase() : t;
                 });
                 s = s.replace(/\(\s*\)|\[\s*\]/g, '').replace(/\s+/g, ' ').replace(/(\s-)+\s*$/, '').replace(/\s+-\s+-\s+/g, ' - ').trim();
+                if ($('NormalizeDashes').checked) s = s.replace(/[\u2013\u2014]/g, '-');
                 if ($('ReplaceSharpS').checked) s = s.replace(/ß/g, 'ss');
                 s = s.replace(/:/g, colonText[$('ColonMode').value] || '').replace(/[<>"\/\\|]/g, ' ').replace(/[?*$]/g, '').replace(/\s+/g, ' ').trim().replace(/^[. ]+/, '');
                 var sp = $('SpaceReplacement').value;
@@ -284,6 +289,7 @@
             $('ColonMode').addEventListener('change', preview);
             $('SpaceReplacement').addEventListener('change', preview);
             $('ReplaceSharpS').addEventListener('change', preview);
+            $('NormalizeDashes').addEventListener('change', preview);
             $('BtnPreview').addEventListener('click', function () { run(true); });
             $('BtnApply').addEventListener('click', function () {
                 if (confirm('Dateien jetzt wirklich umbenennen und verschieben? Vorher am besten die Vorschau prüfen.')) run(false);

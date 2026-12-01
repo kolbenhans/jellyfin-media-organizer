@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/kolbenhans/jellyfin-media-organizer/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.2.0.0",
+        "changelog": "Ordner werden jetzt echt umbenannt (samt Inhalt wie .actors) statt Datei fuer Datei verschoben; Option Gedankenstriche durch Bindestrich ersetzen",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/kolbenhans/jellyfin-media-organizer/releases/download/v1.2.0.0/MediaOrganizer_1.2.0.0.zip",
+        "checksum": "c790108c241cf7f2462ab3dd69e797d8",
+        "timestamp": "2026-12-01T05:54:51Z"
+      },
+      {
         "version": "1.1.1.0",
         "changelog": "Schnellere Vorschau: Streams und Regisseure werden nur noch abgefragt, wenn eine Vorlage sie braucht",
         "targetAbi": "12.4.0.0",

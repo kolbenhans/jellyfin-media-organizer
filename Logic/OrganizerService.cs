@@ -76,7 +76,7 @@ public sealed class OrganizerService
 
         if (!dryRun)
         {
-            var moved = new List<(PlanEntry Entry, string Root)>();
+            RenameFolders(result, roots);
             foreach (var e in result.Entries.Where(e => e.Status == "move").ToList())
             {
                 try
@@ -306,6 +306,7 @@ public sealed class OrganizerService
     private static string Clean(string template, Dictionary<string, object?> v, PluginConfiguration cfg, bool isFile)
     {
         var rendered = TemplateEngine.Render(template, v);
+        if (cfg.NormalizeDashes) rendered = rendered.Replace('–', '-').Replace('—', '-');   // Gedankenstriche aus den Metadaten ("Scrubs – Die Anfänger")
         if (cfg.ReplaceSharpS) rendered = rendered.Replace("ß", "ss").Replace("ẞ", "SS");
         var name = TemplateEngine.SanitizeSegment(rendered, cfg.ColonReplacementText, trimTrailingDots: !isFile);
         return string.IsNullOrEmpty(cfg.SpaceReplacement) ? name : name.Replace(" ", cfg.SpaceReplacement);
@@ -313,6 +314,59 @@ public sealed class OrganizerService
 
     private static PlanEntry Skip(string kind, string label, string source, string reason, string target = "")
         => new(kind, label, source, target, "skipped", reason, new());
+
+    /// <summary>
+    /// Echtes Umbenennen von Ordnern: Gehen alle Einträge eines Serien-/Film-/Staffelordners in denselben neuen Ordner,
+    /// wird der Ordner selbst umbenannt (samt Inhalt wie .actors, Bildern, nfo) statt Datei für Datei zu verschieben.
+    /// Bleibt etwas übersprungen oder existiert das Ziel schon, bleibt es beim Verschieben einzelner Dateien.
+    /// </summary>
+    private void RenameFolders(RunResult result, List<string> roots)
+    {
+        for (var depth = 1; depth <= 2; depth++)
+        {
+            var groups = result.Entries.Select((e, i) => (e, i)).Where(x => !x.e.IsDirectory)
+                .GroupBy(x => FolderKey(x.e.Source, roots, depth)).Where(g => g.Key is not null).ToList();
+            foreach (var g in groups)
+            {
+                var oldDir = g.Key!;
+                if (!g.All(x => x.e.Status == "move")) continue;
+                var newKeys = g.Select(x => FolderKey(x.e.Target, roots, depth)).Distinct().ToList();
+                if (newKeys.Count != 1 || newKeys[0] is null) continue;
+                var newDir = newKeys[0]!;
+                if (string.Equals(oldDir, newDir, StringComparison.Ordinal)) continue;
+                if (!string.Equals(Path.GetDirectoryName(oldDir), Path.GetDirectoryName(newDir), StringComparison.Ordinal)) continue;
+                if (!string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase) && (Directory.Exists(newDir) || File.Exists(newDir))) continue;
+                // Liegt noch etwas anderes Geplantes (z. B. übersprungen) im Ordner? Dann nicht anfassen.
+                var prefix = oldDir + Path.DirectorySeparatorChar;
+                if (result.Entries.Any(x => x.Status != "move" && x.Source.StartsWith(prefix, StringComparison.Ordinal))) continue;
+
+                var paths = new[] { oldDir, newDir };
+                foreach (var p in paths) _monitor.ReportFileSystemChangeBeginning(p);
+                try
+                {
+                    MovePath(oldDir, newDir, true);
+                    string Re(string path) => path.StartsWith(prefix, StringComparison.Ordinal) ? newDir + Path.DirectorySeparatorChar + path.Substring(prefix.Length) : path;
+                    foreach (var (e, i) in g)
+                        result.Entries[i] = e with { Source = Re(e.Source), Sidecars = e.Sidecars.Select(sc => sc with { Source = Re(sc.Source) }).ToList() };
+                }
+                catch (Exception ex)
+                {
+                    result.Errors.Add($"{oldDir}: Ordner nicht umbenannt ({ex.Message}), einzelne Dateien werden verschoben");
+                    _log.LogWarning(ex, "MediaOrganizer: Ordner {Dir} nicht umbenannt", oldDir);
+                }
+                finally { foreach (var p in paths) _monitor.ReportFileSystemChangeComplete(p, false); }
+            }
+        }
+    }
+
+    /// <summary>Die ersten <paramref name="depth"/> Ordnerebenen unterhalb des Bibliotheksordners; null, wenn die Datei nicht tief genug liegt.</summary>
+    private static string? FolderKey(string path, List<string> roots, int depth)
+    {
+        var root = roots.Where(r => path.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.Ordinal)).OrderByDescending(r => r.Length).FirstOrDefault();
+        if (root is null) return null;
+        var segs = path.Substring(root.Length + 1).Split(Path.DirectorySeparatorChar);
+        return segs.Length > depth ? Path.Combine(new[] { root }.Concat(segs.Take(depth)).ToArray()) : null;
+    }
 
     private void Execute(PlanEntry e)
     {

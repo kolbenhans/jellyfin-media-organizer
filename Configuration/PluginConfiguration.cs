@@ -27,6 +27,9 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Ersatztext für den Doppelpunkt, abgeleitet aus <see cref="ColonMode"/>.</summary>
     public string ColonReplacementText => ColonMode switch { "SpaceDash" => " -", "Dash" => "-", "Space" => " ", _ => string.Empty };
 
+    /// <summary>Gedankenstriche (– —) in Titeln durch einen normalen Bindestrich ersetzen: Metadaten liefern oft "Titel – Untertitel", Dateien heißen meist "Titel - Untertitel".</summary>
+    public bool NormalizeDashes { get; set; } = true;
+
     /// <summary>ß in Titeln durch "ss" ersetzen (wie es MediaElch auf Wunsch tut: "Der große Wurf" -> "Der grosse Wurf").</summary>
     public bool ReplaceSharpS { get; set; }
 
