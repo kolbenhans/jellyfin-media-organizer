@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00a4dc"/><stop offset="1" stop-color="#aa5cc3"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#bg)"/>
+  <!-- Ordner -->
+  <path d="M72 166a26 26 0 0 1 26-26h96l32 36h188a26 26 0 0 1 26 26v174a26 26 0 0 1-26 26H98a26 26 0 0 1-26-26z" fill="#fff" fill-opacity=".95"/>
+  <!-- Filmstreifen-Löcher -->
+  <g fill="#00a4dc" fill-opacity=".35">
+    <rect x="96" y="228" width="22" height="22" rx="5"/><rect x="96" y="274" width="22" height="22" rx="5"/><rect x="96" y="320" width="22" height="22" rx="5"/>
+    <rect x="394" y="228" width="22" height="22" rx="5"/><rect x="394" y="274" width="22" height="22" rx="5"/><rect x="394" y="320" width="22" height="22" rx="5"/>
+  </g>
+  <!-- Play -->
+  <path d="M222 224v108l92-54z" fill="#aa5cc3"/>
+  <!-- Umbenennen-Pfeil -->
+  <circle cx="392" cy="392" r="62" fill="#1b1b2f" stroke="#fff" stroke-width="10"/>
+  <path d="M362 392h56m-22-24 24 24-24 24" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

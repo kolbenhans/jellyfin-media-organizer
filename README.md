@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" width="128" alt="Media Organizer"></p>
+
 # Jellyfin Media Organizer
 
 Benennt Filme und Serien anhand der Jellyfin-Metadaten (IMDb/TVDB/TMDb) um und sortiert sie in Ordner,

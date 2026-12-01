@@ -23,6 +23,7 @@ old = [v for v in old if v['version'] != ver]
 manifest = [{
     "guid": m["guid"], "name": m["name"], "description": m["description"], "overview": m["overview"],
     "owner": m["owner"], "category": m["category"],
+    "imageUrl": f"https://raw.githubusercontent.com/{repo}/main/assets/logo.png",
     "versions": [{
         "version": ver, "changelog": m.get("changelog", ""), "targetAbi": m["targetAbi"],
         "sourceUrl": f"https://github.com/{repo}/releases/download/v{ver}/MediaOrganizer_{ver}.zip", "checksum": sum_, "timestamp": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

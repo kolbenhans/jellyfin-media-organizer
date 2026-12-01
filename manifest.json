@@ -63,6 +63,7 @@
         "checksum": "a5eca7ecb1f1fe4761fd8ea703afe6ec",
         "timestamp": "2026-11-29T00:00:00Z"
       }
-    ]
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/kolbenhans/jellyfin-media-organizer/main/assets/logo.png"
   }
 ]
