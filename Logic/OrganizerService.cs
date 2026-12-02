@@ -113,16 +113,16 @@ public sealed class OrganizerService
         var isVersion = video?.PrimaryVersionId.HasValue == true;
         var valueItem = isVersion && _library.GetItemById(video!.PrimaryVersionId!.Value) is { } primary ? primary : item;
         var isEpisode = valueItem is Episode;
-        var kind = isEpisode ? "Episode" : "Film";
+        var kind = isEpisode ? "Episode" : "Movie";
         var label = valueItem is Episode e0 ? $"{e0.SeriesName} S{e0.ParentIndexNumber:00}E{e0.IndexNumber:00}" : valueItem.Name;
 
         // DVD-/BluRay-Ordner: der Ordner selbst wird umbenannt und verschoben, nie sein Inhalt
         var isDisc = video is not null && video.VideoType is VideoType.Dvd or VideoType.BluRay && Directory.Exists(source);
-        if (!isDisc && !File.Exists(source)) { list.Add(Skip(kind, label, source, "Datei fehlt oder keine einzelne Videodatei")); return list; }
+        if (!isDisc && !File.Exists(source)) { list.Add(Skip(kind, label, source, "file_missing")); return list; }
 
         var root = roots.Where(r => source.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                         .OrderByDescending(r => r.Length).FirstOrDefault();
-        if (root is null) { list.Add(Skip(kind, label, source, "liegt in keinem Bibliotheksordner")); return list; }
+        if (root is null) { list.Add(Skip(kind, label, source, "no_library_root")); return list; }
 
         // Teile eines mehrteiligen Films/einer Folge (-part1, -part2): Hauptdatei zuerst
         var parts = new List<string> { source };
@@ -143,30 +143,30 @@ public sealed class OrganizerService
         {
             var seriesDir = Clean(cfg.SeriesFolderTemplate, v, cfg, false);
             var seasonDir = Clean(cfg.SeasonFolderTemplate, v, cfg, false);
-            if (seriesDir.Length == 0 || seasonDir.Length == 0) { list.Add(Skip(kind, label, source, "Vorlage ergibt einen leeren Namen")); return list; }
+            if (seriesDir.Length == 0 || seasonDir.Length == 0) { list.Add(Skip(kind, label, source, "empty_name")); return list; }
             dirPath = Path.Combine(root, seriesDir, seasonDir);
         }
         else
         {
             var movieDir = Clean(cfg.MovieFolderTemplate, v, cfg, false);
-            if (movieDir.Length == 0) { list.Add(Skip(kind, label, source, "Vorlage ergibt einen leeren Namen")); return list; }
+            if (movieDir.Length == 0) { list.Add(Skip(kind, label, source, "empty_name")); return list; }
             dirPath = Path.Combine(root, movieDir);
         }
 
         for (var i = 0; i < parts.Count; i++)
         {
             var partSource = parts[i];
-            var partLabel = multi ? $"{label} (Teil {i + 1})" : label;
+            var partLabel = multi ? $"{label} #{i + 1}" : label;
             v["partno"] = multi ? i + 1 : null;
             var fileBase = Clean(template, v, cfg, true);
-            if (fileBase.Length == 0) { list.Add(Skip(kind, partLabel, partSource, "Vorlage ergibt einen leeren Namen")); continue; }
-            if (!isDisc && !File.Exists(partSource)) { list.Add(Skip(kind, partLabel, partSource, "Datei fehlt")); continue; }
+            if (fileBase.Length == 0) { list.Add(Skip(kind, partLabel, partSource, "empty_name")); continue; }
+            if (!isDisc && !File.Exists(partSource)) { list.Add(Skip(kind, partLabel, partSource, "file_missing")); continue; }
 
             string target;
             if (isDisc) target = isEpisode ? Path.Combine(dirPath, fileBase) : dirPath;
             else target = Path.Combine(dirPath, fileBase + Path.GetExtension(partSource));
             target = Path.GetFullPath(target);
-            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) { list.Add(Skip(kind, partLabel, partSource, "Zielpfad läge außerhalb der Bibliothek")); continue; }
+            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal)) { list.Add(Skip(kind, partLabel, partSource, "outside_library")); continue; }
 
             if (string.Equals(target, partSource, StringComparison.Ordinal))
             {
@@ -174,10 +174,10 @@ public sealed class OrganizerService
                 list.Add(new PlanEntry(kind, partLabel, partSource, target, "unchanged", null, new(), isDisc));
                 continue;
             }
-            if (!plannedTargets.Add(target)) { list.Add(Skip(kind, partLabel, partSource, "Ziel wird bereits von einer anderen Datei belegt", target)); continue; }
+            if (!plannedTargets.Add(target)) { list.Add(Skip(kind, partLabel, partSource, "target_taken", target)); continue; }
             // Nur Groß-/Kleinschreibung anders: dasselbe Objekt auf Dateisystemen ohne Unterscheidung, kein Konflikt
             if (!string.Equals(target, partSource, StringComparison.OrdinalIgnoreCase) && (File.Exists(target) || Directory.Exists(target)))
-            { list.Add(Skip(kind, partLabel, partSource, "Ziel existiert bereits", target)); continue; }
+            { list.Add(Skip(kind, partLabel, partSource, "target_exists", target)); continue; }
 
             var sidecars = new List<SidecarMove>();
             if (cfg.MoveSidecarFiles && !isDisc)
@@ -210,8 +210,8 @@ public sealed class OrganizerService
         if (valueItem is Episode ep)
         {
             var series = ep.Series;
-            if (series is null) { skipReason = "keiner Serie zugeordnet"; return new(); }
-            if (ep.IndexNumber is null || ep.ParentIndexNumber is null) { skipReason = "Staffel- oder Episodennummer fehlt in den Metadaten"; return new(); }
+            if (series is null) { skipReason = "no_series"; return new(); }
+            if (ep.IndexNumber is null || ep.ParentIndexNumber is null) { skipReason = "no_numbers"; return new(); }
             meta = series;
             v = Values(series, series.Name, series.ProductionYear);
             v["showtitle"] = series.Name;
@@ -351,7 +351,7 @@ public sealed class OrganizerService
                 }
                 catch (Exception ex)
                 {
-                    result.Errors.Add($"{oldDir}: Ordner nicht umbenannt ({ex.Message}), einzelne Dateien werden verschoben");
+                    result.Errors.Add($"folder_not_renamed|{oldDir}|{ex.Message}");
                     _log.LogWarning(ex, "MediaOrganizer: Ordner {Dir} nicht umbenannt", oldDir);
                 }
                 finally { foreach (var p in paths) _monitor.ReportFileSystemChangeComplete(p, false); }

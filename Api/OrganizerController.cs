@@ -55,13 +55,13 @@ public class OrganizerController : ControllerBase
     public async Task<ActionResult<RunResult>> Run([FromQuery] string? libraryId, [FromQuery] bool dryRun = true, [FromQuery] bool force = false)
     {
         var cfg = Plugin.Instance?.Configuration;
-        if (cfg is null) return Problem("Plugin nicht geladen.");
+        if (cfg is null) return Problem("Plugin not loaded.");
 
         if (!dryRun && !force && LibraryScanRunning())
-            return Conflict("Die Bibliothek wird gerade gescannt. Erst abwarten oder bewusst fortfahren.");
+            return Conflict("The library is being scanned. Wait or continue deliberately.");
 
         if (!await RunLock.WaitAsync(0))
-            return Conflict("Es läuft bereits ein Durchgang.");
+            return Conflict("A run is already in progress.");
         try
         {
             var svc = new OrganizerService(_library, _monitor, _media, _loggers.CreateLogger<OrganizerService>());

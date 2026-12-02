@@ -20,7 +20,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public override Guid Id => Guid.Parse("6b0d5f3e-8a41-4c27-9e5d-2f7a1c9b4d63");
 
-    public override string Description => "Benennt Filme und Serien nach Vorlagen um und sortiert sie in Ordner (wie MediaElch).";
+    public override string Description => "Renames movies and series from templates and sorts them into folders (like MediaElch).";
 
     public IEnumerable<PluginPageInfo> GetPages()
     {

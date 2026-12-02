@@ -9,61 +9,61 @@
     <div data-role="content">
         <div class="content-primary">
             <h2>Media Organizer</h2>
-            <p>Benennt Filme und Serien anhand der Jellyfin-Metadaten (IMDb, TVDB, TMDb) um und sortiert sie in Ordner,
+            <p>Benenn data-i18n="intro"> Filme und Serien anhand der Jellyfin-Metadaten (IMDb, TVDB, TMDb) um und sortiert sie in Ordner,
                innerhalb des jeweiligen Bibliotheksordners. Erst <b>Vorschau</b>, dann <b>Umbenennen</b>.</p>
 
 
             <div id="MoChips" style="margin:0 0 1em 0">
-                <div class="fieldDescription">Platzhalter ins aktive Feld einf&uuml;gen:</div>
+                <div class="fieldDescription">Platzhalter in data-i18n="chips"> aktive Feld einf&uuml;gen:</div>
             </div>
 
             <form id="MediaOrganizerForm">
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="MovieFolderTemplate">Film &ndash; Ordner</label>
+                    <label class="inputLabel inputLabelUnfocused" for="MovieFolderTemplate" data-i18n="lMovieFolder">Film &ndash; Ordner</label>
                     <input id="MovieFolderTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="MovieFolderTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="MovieFileTemplate">Film &ndash; Datei</label>
+                    <label class="inputLabel inputLabelUnfocused" for="MovieFileTemplate" data-i18n="lMovieFile">Film &ndash; Datei</label>
                     <input id="MovieFileTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="MovieFileTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="SeriesFolderTemplate">Serie &ndash; Ordner</label>
+                    <label class="inputLabel inputLabelUnfocused" for="SeriesFolderTemplate" data-i18n="lSeriesFolder">Serie &ndash; Ordner</label>
                     <input id="SeriesFolderTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="SeriesFolderTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="SeasonFolderTemplate">Serie &ndash; Staffelordner</label>
+                    <label class="inputLabel inputLabelUnfocused" for="SeasonFolderTemplate" data-i18n="lSeasonFolder">Serie &ndash; Staffelordner</label>
                     <input id="SeasonFolderTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="SeasonFolderTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="EpisodeFileTemplate">Serie &ndash; Episodendatei</label>
+                    <label class="inputLabel inputLabelUnfocused" for="EpisodeFileTemplate" data-i18n="lEpisodeFile">Serie &ndash; Episodendatei</label>
                     <input id="EpisodeFileTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="EpisodeFileTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="MoviePartFileTemplate">Film &ndash; Datei bei mehreren Teilen (<code>{partno}</code>)</label>
+                    <label class="inputLabel inputLabelUnfocused" for="MoviePartFileTemplate" data-i18n="lMoviePart">Film &ndash; Datei bei mehreren Teilen (<code>{partno}</code>)</label>
                     <input id="MoviePartFileTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="MoviePartFileTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="MovieVersionFileTemplate">Film &ndash; zus&auml;tzliche Version (z.&nbsp;B. 4K neben 1080p)</label>
+                    <label class="inputLabel inputLabelUnfocused" for="MovieVersionFileTemplate" data-i18n="lMovieVersion">Film &ndash; zus&auml;tzliche Version (z.&nbsp;B. 4K neben 1080p)</label>
                     <input id="MovieVersionFileTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="MovieVersionFileTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="EpisodePartFileTemplate">Serie &ndash; Episodendatei bei mehreren Teilen</label>
+                    <label class="inputLabel inputLabelUnfocused" for="EpisodePartFileTemplate" data-i18n="lEpisodePart">Serie &ndash; Episodendatei bei mehreren Teilen</label>
                     <input id="EpisodePartFileTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="EpisodePartFileTemplate_Preview"></div>
                 </div>
                 <div class="inputContainer">
-                    <label class="inputLabel inputLabelUnfocused" for="EpisodeVersionFileTemplate">Serie &ndash; zus&auml;tzliche Version einer Episode</label>
+                    <label class="inputLabel inputLabelUnfocused" for="EpisodeVersionFileTemplate" data-i18n="lEpisodeVersion">Serie &ndash; zus&auml;tzliche Version einer Episode</label>
                     <input id="EpisodeVersionFileTemplate" type="text" is="emby-input" />
                     <div class="fieldDescription" id="EpisodeVersionFileTemplate_Preview"></div>
                 </div>
-                <div class="fieldDescription" style="margin-bottom:1em">
+                <div class="fieldDescription" style="margin-bottom:1em" data-i18n="help">
                     <b>Platzhalter</b> (leer = fehlt, samt leerer Klammer):<br>
                     Alle: <code>{title} {year} {imdb} {tvdb} {tmdb} {originaltitle} {sorttitle} {director} {studio} {movieset}</code><br>
                     Serie: <code>{showtitle} {season} {seasonname} {episode} {episodeend} {episodetitle} {episodeyear}</code><br>
@@ -73,58 +73,58 @@
                     Die Schreibweise <code>&lt;title&gt;</code> wird wie <code>{title}</code> behandelt.
                 </div>
                 <div class="selectContainer">
-                    <label class="selectLabel" for="ColonMode">Doppelpunkt im Titel</label>
+                    <label class="selectLabel" for="ColonMode" data-i18n="lColon">Doppelpunkt im Titel</label>
                     <select id="ColonMode" is="emby-select">
-                        <option value="Space">durch Leerzeichen ersetzen (12:00 &rarr; 12 00, Avengers: Endgame &rarr; Avengers Endgame)</option>
-                        <option value="Remove">entfernen (12:00 &rarr; 1200)</option>
-                        <option value="SpaceDash">durch &bdquo; -&ldquo; ersetzen (Avengers - Endgame)</option>
-                        <option value="Dash">durch &bdquo;-&ldquo; ersetzen (Avengers-Endgame)</option>
+                        <option value="Space" data-i18n="oSpace">durch Leerzeichen ersetzen (12:00 &rarr; 12 00, Avengers: Endgame &rarr; Avengers Endgame)</option>
+                        <option value="Remove" data-i18n="oRemove">entfernen (12:00 &rarr; 1200)</option>
+                        <option value="SpaceDash" data-i18n="oSpaceDash">durch &bdquo; -&ldquo; ersetzen (Avengers - Endgame)</option>
+                        <option value="Dash" data-i18n="oDash">durch &bdquo;-&ldquo; ersetzen (Avengers-Endgame)</option>
                     </select>
                 </div>
                 <div class="selectContainer">
-                    <label class="selectLabel" for="SpaceReplacement">Leerzeichen in Namen</label>
+                    <label class="selectLabel" for="SpaceReplacement" data-i18n="lSpace">Leerzeichen in Namen</label>
                     <select id="SpaceReplacement" is="emby-select">
-                        <option value="">beibehalten</option>
-                        <option value=".">durch Punkt ersetzen (Alien.1979)</option>
-                        <option value="_">durch Unterstrich ersetzen (Alien_1979)</option>
-                        <option value="-">durch Bindestrich ersetzen (Alien-1979)</option>
+                        <option value="" data-i18n="sKeep">beibehalten</option>
+                        <option value="." data-i18n="sDot">durch Punkt ersetzen (Alien.1979)</option>
+                        <option value="_" data-i18n="sUnderscore">durch Unterstrich ersetzen (Alien_1979)</option>
+                        <option value="-" data-i18n="sHyphen">durch Bindestrich ersetzen (Alien-1979)</option>
                     </select>
                 </div>
                 <label class="checkboxContainer">
                     <input id="NormalizeDashes" type="checkbox" is="emby-checkbox" />
-                    <span>Gedankenstriche (&ndash; &mdash;) durch normalen Bindestrich ersetzen</span>
+                    <span data-i18n="cDashes">Gedankenstriche (&ndash; &mdash;) durch normalen Bindestrich ersetzen</span>
                 </label>
                 <label class="checkboxContainer">
                     <input id="ReplaceSharpS" type="checkbox" is="emby-checkbox" />
-                    <span>&szlig; in Titeln durch &bdquo;ss&ldquo; ersetzen (&bdquo;Der gro&szlig;e Wurf&ldquo; &rarr; &bdquo;Der grosse Wurf&ldquo;)</span>
+                    <span data-i18n="cSharpS">&szlig; in Titeln durch &bdquo;ss&ldquo; ersetzen (&bdquo;Der gro&szlig;e Wurf&ldquo; &rarr; &bdquo;Der grosse Wurf&ldquo;)</span>
                 </label>
                 <label class="checkboxContainer">
                     <input id="MoveSidecarFiles" type="checkbox" is="emby-checkbox" />
-                    <span>Untertitel, .nfo und Bilder mit gleichem Dateinamen mitverschieben</span>
+                    <span data-i18n="cSidecar">Untertitel, .nfo und Bilder mit gleichem Dateinamen mitverschieben</span>
                 </label>
                 <label class="checkboxContainer">
                     <input id="RemoveEmptyFolders" type="checkbox" is="emby-checkbox" />
-                    <span>Leer gewordene Ordner l&ouml;schen</span>
+                    <span data-i18n="cEmpty">Leer gewordene Ordner l&ouml;schen</span>
                 </label>
 
                 <div class="selectContainer">
-                    <label class="selectLabel" for="LibrarySelect">Bibliothek</label>
+                    <label class="selectLabel" for="LibrarySelect" data-i18n="lLibrary">Bibliothek</label>
                     <select id="LibrarySelect" is="emby-select"></select>
                 </div>
 
     <div id="MoBusy" style="display:none;margin:0 0 .8em 0;padding:.6em .9em;border-left:4px solid #e8a400;background:rgba(232,164,0,.12)"></div>
 
                 <div>
-                    <button id="BtnSave" type="submit" class="raised button-submit block emby-button"><span>Einstellungen speichern</span></button>
-                    <button id="BtnPreview" type="button" class="raised block emby-button"><span>Vorschau</span></button>
-                    <button id="BtnApply" type="button" class="raised button-cancel block emby-button"><span>Umbenennen</span></button>
+                    <button id="BtnSave" type="submit" class="raised button-submit block emby-button"><span data-i18n="bSave">Einstellungen speichern</span></button>
+                    <button id="BtnPreview" type="button" class="raised block emby-button"><span data-i18n="bPreview">Vorschau</span></button>
+                    <button id="BtnApply" type="button" class="raised button-cancel block emby-button"><span data-i18n="bApply">Umbenennen</span></button>
                 </div>
             </form>
 
             <h3 id="MoSummary"></h3>
             <div id="MoErrors" style="color:#e55"></div>
             <table id="MoTable" style="width:100%;border-collapse:collapse;display:none">
-                <thead><tr><th align="left">Status</th><th align="left">Titel</th><th align="left">Von</th><th align="left">Nach</th></tr></thead>
+                <thead><tr><th align="left" data-i18n="hStatus">Status</th><th align="left" data-i18n="hTitle">Titel</th><th align="left" data-i18n="hFrom">Von</th><th align="left" data-i18n="hTo">Nach</th></tr></thead>
                 <tbody></tbody>
             </table>
         </div>
@@ -147,6 +147,66 @@
             var chips = ['title', 'year', 'imdb', 'tvdb', 'tmdb', 'originaltitle', 'sorttitle', 'director', 'studio', 'movieset',
                 'showtitle', 'season', 'seasonname', 'episode', 'episodeend', 'episodetitle', 'episodeyear',
                 'resolution', 'videocodec', 'audiocodec', 'channels', 'audiolanguage', 'subtitlelanguage', 'partno'];
+
+
+            // --- Sprache: Deutsch bei deutschem Browser, sonst Englisch ---
+            var de = /^de\b/i.test(navigator.language || '');
+            var EN = {
+                intro: 'Renames movies and series from Jellyfin metadata (IMDb, TVDB, TMDb) and sorts them into folders inside their library folder. Run <b>Preview</b> first, then <b>Rename</b>.',
+                chips: 'Insert placeholder into the active field:',
+                lMovieFolder: 'Movie &ndash; folder', lMovieFile: 'Movie &ndash; file', lSeriesFolder: 'Series &ndash; folder', lSeasonFolder: 'Series &ndash; season folder', lEpisodeFile: 'Series &ndash; episode file',
+                lMoviePart: 'Movie &ndash; file for multi-part movies (<code>{partno}</code>)', lMovieVersion: 'Movie &ndash; additional version (e.g. 4K next to 1080p)',
+                lEpisodePart: 'Series &ndash; episode file for multi-part episodes', lEpisodeVersion: 'Series &ndash; additional version of an episode',
+                help: '<b>Placeholders</b> (empty = missing, including empty brackets):<br>' +
+                    'All: <code>{title} {year} {imdb} {tvdb} {tmdb} {originaltitle} {sorttitle} {director} {studio} {movieset}</code><br>' +
+                    'Series: <code>{showtitle} {season} {seasonname} {episode} {episodeend} {episodetitle} {episodeyear}</code><br>' +
+                    'File: <code>{resolution} {videocodec} {audiocodec} {channels} {audiolanguage} {subtitlelanguage} {partno}</code><br>' +
+                    'Pad numbers: <code>{season:00}</code>. Case: <code>{title|lower}</code> <code>{title|upper}</code>.<br>' +
+                    'Conditional text (only if the value exists, like MediaElch): <code>{imdb} [imdbid-{imdb}]{/imdb}</code>; likewise <code>{bluray}</code> <code>{dvd}</code> <code>{3d}</code>. ' +
+                    'The notation <code>&lt;title&gt;</code> is treated like <code>{title}</code>.',
+                lColon: 'Colon in titles', oSpace: 'replace with space (12:00 &rarr; 12 00, Avengers: Endgame &rarr; Avengers Endgame)', oRemove: 'remove (12:00 &rarr; 1200)',
+                oSpaceDash: 'replace with &ldquo; -&rdquo; (Avengers - Endgame)', oDash: 'replace with &ldquo;-&rdquo; (Avengers-Endgame)',
+                lSpace: 'Spaces in names', sKeep: 'keep', sDot: 'replace with dot (Alien.1979)', sUnderscore: 'replace with underscore (Alien_1979)', sHyphen: 'replace with hyphen (Alien-1979)',
+                cDashes: 'Replace dashes (&ndash; &mdash;) with a normal hyphen', cSharpS: 'Replace &szlig; in titles with &ldquo;ss&rdquo; (&ldquo;Der gro&szlig;e Wurf&rdquo; &rarr; &ldquo;Der grosse Wurf&rdquo;)',
+                cSidecar: 'Also move subtitles, .nfo and images with the same file name', cEmpty: 'Delete folders that became empty',
+                lLibrary: 'Library', bSave: 'Save settings', bPreview: 'Preview', bApply: 'Rename',
+                hStatus: 'Status', hTitle: 'Title', hFrom: 'From', hTo: 'To'
+            };
+            var TX = {
+                de: { example: 'Beispiel: ', allLibs: 'Alle Bibliotheken', scanning: 'Die Bibliothek wird gerade gescannt – Vorschau und Umbenennen besser erst danach. ', tasks: 'Laufende Aufgaben: ',
+                      preview: 'Vorschau: ', done: 'Fertig: ', wouldMove: ' würden verschoben', moved: ' verschoben', unchanged: ' unverändert, ', skipped: ' übersprungen.',
+                      skip: 'übersprungen: ', toMove: 'verschieben', didMove: 'verschoben',
+                      failed: 'Der Durchgang ist fehlgeschlagen (Details im Jellyfin-Log, evtl. läuft bereits einer).',
+                      confirm: 'Dateien jetzt wirklich umbenennen und verschieben? Vorher am besten die Vorschau prüfen.',
+                      confirmBusy: 'Die Bibliothek wird gerade gescannt. Die Pfade in Jellyfin sind evtl. noch nicht aktuell. Trotzdem umbenennen?',
+                      file_missing: 'Datei fehlt oder keine einzelne Videodatei', no_library_root: 'liegt in keinem Bibliotheksordner', empty_name: 'Vorlage ergibt einen leeren Namen',
+                      outside_library: 'Zielpfad läge außerhalb der Bibliothek', target_taken: 'Ziel wird bereits von einer anderen Datei belegt', target_exists: 'Ziel existiert bereits',
+                      no_series: 'keiner Serie zugeordnet', no_numbers: 'Staffel- oder Episodennummer fehlt in den Metadaten',
+                      folder_not_renamed: 'Ordner nicht umbenannt ({1}), einzelne Dateien werden verschoben' },
+                en: { example: 'Example: ', allLibs: 'All libraries', scanning: 'The library is being scanned – better run Preview and Rename afterwards. ', tasks: 'Running tasks: ',
+                      preview: 'Preview: ', done: 'Done: ', wouldMove: ' would be moved', moved: ' moved', unchanged: ' unchanged, ', skipped: ' skipped.',
+                      skip: 'skipped: ', toMove: 'move', didMove: 'moved',
+                      failed: 'The run failed (see the Jellyfin log for details; another run may already be in progress).',
+                      confirm: 'Really rename and move the files now? Check the preview first.',
+                      confirmBusy: 'The library is being scanned. Paths in Jellyfin may not be up to date yet. Rename anyway?',
+                      file_missing: 'file missing or not a single video file', no_library_root: 'not inside any library folder', empty_name: 'template produces an empty name',
+                      outside_library: 'target path would be outside the library', target_taken: 'target already used by another file', target_exists: 'target already exists',
+                      no_series: 'not assigned to a series', no_numbers: 'season or episode number missing in metadata',
+                      folder_not_renamed: 'folder not renamed ({1}), moving files individually' }
+            };
+            function t(k) { return TX[de ? 'de' : 'en'][k]; }
+            // Server liefert Codes ("file_missing") oder "code|pfad|detail"; unbekanntes bleibt unverändert
+            function msg(s) {
+                var a = String(s).split('|'), m = TX[de ? 'de' : 'en'][a[0]];
+                if (!m) return s;
+                return (a.length > 1 ? a[1] + ': ' : '') + m.replace('{1}', a[2] || '');
+            }
+            function translate() {
+                page.querySelectorAll('[data-i18n]').forEach(function (el) {
+                    if (el._de === undefined) el._de = el.innerHTML;
+                    el.innerHTML = de ? el._de : EN[el.getAttribute('data-i18n')];
+                });
+            }
 
             function truthy(x) { return x !== undefined && x !== null && x !== '' && x !== false; }
 
@@ -177,7 +237,7 @@
                     SeriesFolderTemplate: sampleEpisode, SeasonFolderTemplate: sampleEpisode, EpisodeFileTemplate: sampleEpisode, EpisodePartFileTemplate: sampleEpisode, EpisodeVersionFileTemplate: sampleEpisode };
                 Object.keys(map).forEach(function (f) {
                     var ext = f.indexOf('File') >= 0 ? '.mkv' : '';
-                    $(f + '_Preview').textContent = 'Beispiel: ' + render($(f).value, map[f]) + ext;
+                    $(f + '_Preview').textContent = t('example') + render($(f).value, map[f]) + ext;
                 });
             }
 
@@ -207,6 +267,7 @@
             }
 
             function load() {
+                translate();
                 setupChips();
                 Dashboard.showLoadingMsg();
                 ApiClient.getPluginConfiguration(pluginId).then(function (c) {
@@ -220,7 +281,7 @@
                     var sel = $('LibrarySelect');
                     sel.innerHTML = '';
                     var all = document.createElement('option');
-                    all.value = ''; all.textContent = 'Alle Bibliotheken';
+                    all.value = ''; all.textContent = t('allLibs');
                     sel.appendChild(all);
                     libs.forEach(function (l) {
                         var o = document.createElement('option');
@@ -249,7 +310,7 @@
                     busyNow = !!pick(st, 'Busy');
                     var box = $('MoBusy');
                     if (!tasks.length) { box.style.display = 'none'; return; }
-                    box.textContent = (busyNow ? 'Die Bibliothek wird gerade gescannt – Vorschau und Umbenennen besser erst danach. ' : 'Laufende Aufgaben: ')
+                    box.textContent = (busyNow ? t('scanning') : t('tasks'))
                         + tasks.map(function (t) {
                             var pr = pick(t, 'Progress');
                             return pick(t, 'Name') + (pr != null ? ' (' + Math.round(pr) + ' %)' : '');
@@ -280,16 +341,16 @@
                 }).then(function (r) {
                     var entries = pick(r, 'Entries') || [];
                     var errors = pick(r, 'Errors') || [];
-                    $('MoSummary').textContent = (dryRun ? 'Vorschau: ' : 'Fertig: ')
-                        + pick(r, 'Moved') + (dryRun ? ' würden verschoben' : ' verschoben')
-                        + ', ' + pick(r, 'Unchanged') + ' unverändert, ' + pick(r, 'Skipped') + ' übersprungen.';
-                    $('MoErrors').textContent = errors.join('\n');
+                    $('MoSummary').textContent = (dryRun ? t('preview') : t('done'))
+                        + pick(r, 'Moved') + (dryRun ? t('wouldMove') : t('moved'))
+                        + ', ' + pick(r, 'Unchanged') + t('unchanged') + pick(r, 'Skipped') + t('skipped');
+                    $('MoErrors').textContent = errors.map(msg).join('\n');
                     var tb = page.querySelector('#MoTable tbody');
                     tb.innerHTML = '';
                     entries.filter(function (e) { return pick(e, 'Status') !== 'unchanged'; }).forEach(function (e) {
                         var tr = document.createElement('tr');
                         var st = pick(e, 'Status');
-                        cell(tr, st === 'skipped' ? 'übersprungen: ' + pick(e, 'Reason') : (dryRun ? 'verschieben' : 'verschoben'));
+                        cell(tr, st === 'skipped' ? t('skip') + msg(pick(e, 'Reason')) : (dryRun ? t('toMove') : t('didMove')));
                         cell(tr, pick(e, 'Item'));
                         cell(tr, pick(e, 'Source'));
                         cell(tr, pick(e, 'Target'));
@@ -299,7 +360,7 @@
                     Dashboard.hideLoadingMsg();
                 }, function () {
                     Dashboard.hideLoadingMsg();
-                    Dashboard.alert('Der Durchgang ist fehlgeschlagen (Details im Jellyfin-Log, evtl. läuft bereits einer).');
+                    Dashboard.alert(t('failed'));
                 });
             }
 
@@ -315,9 +376,9 @@
             $('NormalizeDashes').addEventListener('change', preview);
             $('BtnPreview').addEventListener('click', function () { run(true); });
             $('BtnApply').addEventListener('click', function () {
-                if (!confirm('Dateien jetzt wirklich umbenennen und verschieben? Vorher am besten die Vorschau prüfen.')) return;
+                if (!confirm(t('confirm'))) return;
                 checkStatus().then(function () {
-                    if (busyNow && !confirm('Die Bibliothek wird gerade gescannt. Die Pfade in Jellyfin sind evtl. noch nicht aktuell. Trotzdem umbenennen?')) return;
+                    if (busyNow && !confirm(t('confirmBusy'))) return;
                     run(false, busyNow);
                 });
             });
