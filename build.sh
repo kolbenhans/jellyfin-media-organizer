@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Baut das Plugin: dist/MediaOrganizer_<ver>.zip (DLL + meta.json im Wurzelverzeichnis; wird als GitHub-Release-Asset hochgeladen),
-# manifest.json (Repository-Manifest, ins Repo einchecken) und dist/MediaOrganizer_<ver>/ für die manuelle Installation.
-# Aufruf: ./build.sh            (GitHub-Repo aus $REPO, Standard kolbenhans/jellyfin-media-organizer)
+# Builds the plugin: dist/MediaOrganizer_<ver>.zip (DLL + meta.json in the root; uploaded as a GitHub release asset),
+# manifest.json (repository manifest, commit it) and dist/MediaOrganizer_<ver>/ for manual installation.
+# Usage: ./build.sh            (GitHub repo from $REPO, default kolbenhans/jellyfin-media-organizer)
 set -euo pipefail
 cd "$(dirname "$0")"
 REPO="${REPO:-kolbenhans/jellyfin-media-organizer}"
@@ -31,5 +31,5 @@ manifest = [{
 }]
 json.dump(manifest, open('manifest.json', 'w'), indent=2, ensure_ascii=False)
 PY
-echo "fertig: dist/MediaOrganizer_$ver.zip  md5=$sum"
-echo "Repository-URL: https://raw.githubusercontent.com/$REPO/main/manifest.json"
+echo "done: dist/MediaOrganizer_$ver.zip  md5=$sum"
+echo "Repository URL: https://raw.githubusercontent.com/$REPO/main/manifest.json"

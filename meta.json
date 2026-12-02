@@ -5,11 +5,11 @@
   "overview": "Rename and sort movies and series using Jellyfin metadata (IMDb, TVDB, TMDb)",
   "owner": "local",
   "category": "General",
-  "version": "1.4.0.0",
+  "version": "1.4.1.0",
   "targetAbi": "12.4.0.0",
   "framework": "net10.0",
   "timestamp": "2026-11-30T00:00:00Z",
   "status": "Active",
   "autoUpdate": false,
-  "changelog": "UI and messages in English and German (follows the browser language)"
+  "changelog": "Language follows the Jellyfin user setting (de/en, else English); README and comments in English"
 }

@@ -2,48 +2,50 @@
 
 # Jellyfin Media Organizer
 
-Benennt Filme und Serien anhand der Jellyfin-Metadaten (IMDb/TVDB/TMDb) um und sortiert sie in Ordner,
-innerhalb des jeweiligen Bibliotheksordners (Serien: `Serie/Season 01/...`). Zielversion: Jellyfin 12.4 (.NET 10).
+Renames movies and series using the Jellyfin metadata (IMDb/TVDB/TMDb) and sorts them into folders
+inside their library folder (series: `Series/Season 01/...`). Target: Jellyfin 12.4 (.NET 10).
 
-## Installation über das Plugin-Repository (empfohlen)
-Jellyfin: Dashboard -> Plugins -> Repositories -> `+`, URL eintragen:
+The UI follows the language set in Jellyfin (German or English; any other language falls back to English).
+
+## Installation via plugin repository (recommended)
+Jellyfin: Dashboard -> Plugins -> Repositories -> `+`, add the URL:
 
     https://raw.githubusercontent.com/kolbenhans/jellyfin-media-organizer/main/manifest.json
 
-Dann unter Plugins -> Katalog "Media Organizer" installieren und Jellyfin neu starten.
-Einstellungen: Dashboard -> Plugins -> Media Organizer.
+Then install "Media Organizer" from Plugins -> Catalog and restart Jellyfin.
+Settings: Dashboard -> Plugins -> Media Organizer.
 
-## Manuell
-`./build.sh` erzeugt `dist/MediaOrganizer_<ver>/`; den Ordner nach `<jellyfin-config>/plugins/` kopieren (Docker: `/config/plugins/`), neu starten.
+## Manual installation
+`./build.sh` creates `dist/MediaOrganizer_<ver>/`; copy that folder to `<jellyfin-config>/plugins/` (Docker: `/config/plugins/`) and restart.
 
-## Neue Version veröffentlichen
-Version in `meta.json` erhöhen, `./build.sh`, `manifest.json` committen und pushen, dann
-`gh release create v<ver> dist/MediaOrganizer_<ver>.zip`. (Ältere Versionen im Manifest unter `versions` stehen lassen.)
+## Publishing a new version
+Bump the version in `meta.json`, run `./build.sh`, commit and push `manifest.json`, then
+`gh release create v<ver> dist/MediaOrganizer_<ver>.zip`. (Keep older versions in the manifest under `versions`.)
 
-## Vorlagen
-Platzhalter (Namen unabhängig von Groß-/Kleinschreibung; `<title>` wie bei MediaElch geht auch):
+## Templates
+Placeholders (names are case-insensitive; `<title>` as in MediaElch works too):
 
-| Gruppe | Platzhalter |
+| Group | Placeholders |
 |---|---|
-| Alle | `{title}` `{year}` `{imdb}` `{tvdb}` `{tmdb}` `{originaltitle}` `{sorttitle}` `{director}` `{studio}` `{movieset}` |
-| Serie | `{showtitle}` `{season}` `{seasonname}` `{episode}` `{episodeend}` `{episodetitle}` `{episodeyear}` |
-| Datei | `{resolution}` `{videocodec}` `{audiocodec}` `{channels}` `{audiolanguage}` `{subtitlelanguage}` `{partno}` |
-| Bedingungen | `{bluray}` `{dvd}` `{3d}` (nur als Block) |
+| All | `{title}` `{year}` `{imdb}` `{tvdb}` `{tmdb}` `{originaltitle}` `{sorttitle}` `{director}` `{studio}` `{movieset}` |
+| Series | `{showtitle}` `{season}` `{seasonname}` `{episode}` `{episodeend}` `{episodetitle}` `{episodeyear}` |
+| File | `{resolution}` `{videocodec}` `{audiocodec}` `{channels}` `{audiolanguage}` `{subtitlelanguage}` `{partno}` |
+| Conditions | `{bluray}` `{dvd}` `{3d}` (block form only) |
 
-Bei Episoden ist `{title}` der Serientitel, `{episodetitle}` der Titel der Folge, `{year}` das Jahr der Serie.
-Werte kommen aus den Jellyfin-Metadaten (also auch aus .nfo-Dateien, soweit Jellyfin sie eingelesen hat).
+For episodes, `{title}` is the series title, `{episodetitle}` the episode title and `{year}` the series year.
+Values come from the Jellyfin metadata (including .nfo files, as far as Jellyfin has imported them).
 
-- Zahlen auffüllen: `{season:00}`. Groß/klein: `{title|lower}`, `{title|upper}`.
-- Bedingter Text nur bei vorhandenem Wert, wie bei MediaElch: `{imdb} [imdbid-{imdb}]{/imdb}`.
-- Fehlende Werte fallen samt leerer Klammer weg.
-- Mehrteilige Filme (`-part1`, `-part2`) nutzen die Teile-Vorlage mit `{partno}`; zusätzliche Versionen (4K neben 1080p) die Versions-Vorlage mit `{resolution}`.
-- DVD-/BluRay-Ordner werden als Ganzes umbenannt und verschoben.
-- Bereinigung wie MediaElch: `< > " / \ |` und `:` werden zu Leerzeichen (Doppelpunkt wählbar), `? * $` entfernt, Punkte am Anfang entfernt; optional Leerzeichen durch `.`/`_`/`-` ersetzen.
-- Reine Groß-/Kleinschreibungsänderungen werden über einen Zwischennamen umgesetzt.
+- Pad numbers: `{season:00}`. Case: `{title|lower}`, `{title|upper}`.
+- Conditional text only if the value exists, like MediaElch: `{imdb} [imdbid-{imdb}]{/imdb}`.
+- Missing values are dropped together with their empty brackets.
+- Multi-part movies (`-part1`, `-part2`) use the part template with `{partno}`; additional versions (4K next to 1080p) use the version template with `{resolution}`.
+- DVD/BluRay folders are renamed and moved as a whole.
+- Sanitizing like MediaElch: `< > " / \ |` and `:` become spaces (colon handling is configurable), `? * $` are removed, leading dots are removed; optionally replace spaces with `.`/`_`/`-`.
+- Case-only renames are done via a temporary name.
 
-## Sicherheit
-Es wird nie überschrieben; bei bestehender Zieldatei oder Namenskollision wird übersprungen. Ziele liegen immer im Bibliotheksordner.
-Die Vorschau ändert nichts. Nach dem Umbenennen startet Jellyfin einen Bibliotheksscan.
+## Safety
+Nothing is ever overwritten; if the target exists or names collide, the file is skipped. Targets always stay inside the library folder.
+The preview changes nothing. After renaming, Jellyfin starts a library scan.
 
 ## Test
-    cd tests/Selfcheck && dotnet run     # Vorlagen- und Begleitdatei-Logik
+    cd tests/Selfcheck && dotnet run     # template and sidecar logic

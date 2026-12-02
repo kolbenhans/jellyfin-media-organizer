@@ -4,9 +4,9 @@ using System.Text.RegularExpressions;
 namespace Jellyfin.Plugin.MediaOrganizer.Logic;
 
 /// <summary>
-/// Setzt Vorlagen zu Namen zusammen und macht sie dateisystemtauglich.
-/// Syntax: {title}, {season:00}, {title|lower}|{title|upper}, bedingte Blöcke {imdb} [imdbid-{imdb}] {/imdb}.
-/// Zur Gewöhnung an MediaElch wird &lt;title&gt; wie {title} behandelt.
+/// Builds names from templates and makes them file-system safe.
+/// Syntax: {title}, {season:00}, {title|lower}|{title|upper}, conditional blocks {imdb} [imdbid-{imdb}] {/imdb}.
+/// For MediaElch users, &lt;title&gt; is treated like {title}.
 /// </summary>
 public static class TemplateEngine
 {
@@ -14,7 +14,7 @@ public static class TemplateEngine
     private static readonly Regex Block = new(@"\{(?<name>[A-Za-z0-9]+)\}(?<body>(?:(?!\{/\k<name>\}).)*?)\{/\k<name>\}", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
     private static readonly Regex Angle = new(@"<([A-Za-z0-9]+)>", RegexOptions.Compiled);
 
-    /// <summary>Ein Wert zählt als "vorhanden" (Bedingung erfüllt), wenn er nicht null/leer und bei bool wahr ist.</summary>
+    /// <summary>A value counts as "present" (condition met) if it is not null/empty and, for bool, true.</summary>
     public static bool Truthy(object? v) => v switch
     {
         null => false,
@@ -27,7 +27,7 @@ public static class TemplateEngine
     {
         var s = Angle.Replace(template, "{$1}");
 
-        // Bedingte Blöcke von innen nach außen auflösen
+        // Resolve conditional blocks from the inside out
         for (var i = 0; i < 10 && Block.IsMatch(s); i++)
             s = Block.Replace(s, m => values.TryGetValue(m.Groups["name"].Value.ToLowerInvariant(), out var v) && Truthy(v) ? m.Groups["body"].Value : string.Empty);
 
@@ -43,7 +43,7 @@ public static class TemplateEngine
         return Tidy(s);
     }
 
-    /// <summary>Räumt Reste fehlender Werte auf: leere Klammern, doppelte Leerzeichen, hängende " - ".</summary>
+    /// <summary>Cleans up leftovers of missing values: empty brackets, double spaces, dangling " - ".</summary>
     public static string Tidy(string s)
     {
         s = Regex.Replace(s, @"\(\s*\)|\[\s*\]", string.Empty);
@@ -58,8 +58,8 @@ public static class TemplateEngine
     private const string ToNothing = "?*$";
 
     /// <summary>
-    /// Ein einzelnes Pfadsegment (Ordner- oder Dateiname ohne Endung) bereinigen; Punkte am Ende nur bei Ordnern entfernen.
-    /// Doppelpunkte werden durch <paramref name="colonReplacement"/> ersetzt (leer = entfernen).
+    /// Sanitize a single path segment (folder or file name without extension); trailing dots are only removed for folders.
+    /// Colons are replaced by <paramref name="colonReplacement"/> (empty = remove).
     /// </summary>
     public static string SanitizeSegment(string s, string colonReplacement = "", bool trimTrailingDots = true)
     {
@@ -72,8 +72,8 @@ public static class TemplateEngine
             else sb.Append(c);
         }
         var r = Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
-        r = r.TrimStart('.', ' ');   // sonst wäre die Datei unter Linux versteckt
-        // Ordner: kein Punkt am Ende (Windows/SMB). Dateinamen: Punkt erlaubt, die Endung folgt ohnehin.
+        r = r.TrimStart('.', ' ');   // otherwise the file would be hidden on Linux
+        // Folders: no trailing dot (Windows/SMB). File names: dot allowed, the extension follows anyway.
         if (trimTrailingDots) r = r.TrimEnd('.', ' ');
         return r;
     }

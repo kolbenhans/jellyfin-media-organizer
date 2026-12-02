@@ -29,12 +29,12 @@ public class OrganizerController : ControllerBase
         _loggers = loggers;
     }
 
-    /// <summary>Bibliotheken zur Auswahl auf der Konfigurationsseite.</summary>
+    /// <summary>Libraries to choose from on the configuration page.</summary>
     [HttpGet("Libraries")]
     public ActionResult<IEnumerable<object>> Libraries()
         => Ok(_library.GetVirtualFolders().Select(f => new { f.ItemId, f.Name, CollectionType = f.CollectionType?.ToString() }));
 
-    /// <summary>Laufende Server-Aufgaben (Bibliotheksscan, Trickplay ...). Während eines Scans stimmen die Pfade in der Datenbank evtl. noch nicht.</summary>
+    /// <summary>Running server tasks (library scan, trickplay ...). During a scan the paths in the database may be stale.</summary>
     [HttpGet("Status")]
     public ActionResult<object> Status()
     {
@@ -50,7 +50,7 @@ public class OrganizerController : ControllerBase
     private bool LibraryScanRunning()
         => _tasks.ScheduledTasks.Any(t => t.State == TaskState.Running && t.ScheduledTask.Key == LibraryScanKey);
 
-    /// <summary>Vorschau (dryRun=true) oder echtes Umbenennen/Verschieben (dryRun=false).</summary>
+    /// <summary>Preview (dryRun=true) or real rename/move (dryRun=false).</summary>
     [HttpPost("Run")]
     public async Task<ActionResult<RunResult>> Run([FromQuery] string? libraryId, [FromQuery] bool dryRun = true, [FromQuery] bool force = false)
     {

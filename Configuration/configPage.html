@@ -140,7 +140,7 @@
             var $ = function (id) { return page.querySelector('#' + id); };
             var pick = function (o, k) { return o[k] !== undefined ? o[k] : o[k.charAt(0).toLowerCase() + k.slice(1)]; };
 
-            // Beispielwerte für die Live-Vorschau (Film: Alien, Serie: Breaking Bad S01E05)
+            // Sample values for the live preview (movie: Alien, series: Breaking Bad S01E05)
             var common = { resolution: '1080p', videocodec: 'hevc', audiocodec: 'dts', channels: 6, audiolanguage: 'ger-eng', subtitlelanguage: 'ger', bluray: false, dvd: false, '3d': false, partno: 2 };
             var sampleMovie = Object.assign({ title: 'Alien', year: 1979, imdb: 'tt0078748', tvdb: '', tmdb: '348', originaltitle: 'Alien', sorttitle: '', director: 'Ridley Scott', studio: '20th Century Fox', movieset: 'Alien Collection' }, common);
             var sampleEpisode = Object.assign({ title: 'Breaking Bad', showtitle: 'Breaking Bad', year: 2008, imdb: 'tt0903747', tvdb: '81189', tmdb: '1396', originaltitle: 'Breaking Bad', sorttitle: '', director: '', studio: 'AMC', movieset: '', season: 1, seasonname: 'Season 1', episode: 5, episodeend: null, episodetitle: 'Gray Matter', episodeyear: 2008 }, common);
@@ -149,8 +149,8 @@
                 'resolution', 'videocodec', 'audiocodec', 'channels', 'audiolanguage', 'subtitlelanguage', 'partno'];
 
 
-            // --- Sprache: Deutsch bei deutschem Browser, sonst Englisch ---
-            var de = /^de\b/i.test(navigator.language || '');
+            // --- Language: the Jellyfin user setting (German or English; anything else falls back to English) ---
+            var de = false;
             var EN = {
                 intro: 'Renames movies and series from Jellyfin metadata (IMDb, TVDB, TMDb) and sorts them into folders inside their library folder. Run <b>Preview</b> first, then <b>Rename</b>.',
                 chips: 'Insert placeholder into the active field:',
@@ -195,11 +195,21 @@
                       folder_not_renamed: 'folder not renamed ({1}), moving files individually' }
             };
             function t(k) { return TX[de ? 'de' : 'en'][k]; }
-            // Server liefert Codes ("file_missing") oder "code|pfad|detail"; unbekanntes bleibt unverändert
+            // The server sends codes ("file_missing") or "code|path|detail"; unknown text is shown unchanged
             function msg(s) {
                 var a = String(s).split('|'), m = TX[de ? 'de' : 'en'][a[0]];
                 if (!m) return s;
                 return (a.length > 1 ? a[1] + ': ' : '') + m.replace('{1}', a[2] || '');
+            }
+            // Jellyfin user language (Display > Language); "auto"/empty = browser language
+            function detectLanguage() {
+                var fallback = function () { return navigator.language || ''; };
+                try {
+                    return Promise.resolve(ApiClient.getDisplayPreferences('usersettings', ApiClient.getCurrentUserId(), 'emby')).then(function (p) {
+                        var l = p && p.CustomPrefs && p.CustomPrefs.language;
+                        return l && l !== 'auto' ? l : fallback();
+                    }, fallback);
+                } catch (e) { return Promise.resolve(fallback()); }
             }
             function translate() {
                 page.querySelectorAll('[data-i18n]').forEach(function (el) {
@@ -210,7 +220,7 @@
 
             function truthy(x) { return x !== undefined && x !== null && x !== '' && x !== false; }
 
-            // Spiegelt TemplateEngine.cs (Server) für die Vorschau
+            // Mirrors TemplateEngine.cs (server) for the preview
             function render(tpl, v) {
                 var s = tpl.replace(/<([A-Za-z0-9]+)>/g, '{$1}');
                 var block = /\{([A-Za-z0-9]+)\}((?:(?!\{\/\1\})[\s\S])*?)\{\/\1\}/i;
@@ -249,7 +259,7 @@
                     var b = document.createElement('button');
                     b.type = 'button'; b.textContent = '{' + c + '}';
                     b.className = 'raised emby-button'; b.style.margin = '0 0.4em 0.4em 0';
-                    b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // Fokus im Feld behalten
+                    b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep focus in the field
                     b.addEventListener('click', function () {
                         var el = lastField || $('MovieFileTemplate');
                         var a = el.selectionStart == null ? el.value.length : el.selectionStart;
@@ -267,10 +277,13 @@
             }
 
             function load() {
-                translate();
                 setupChips();
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                detectLanguage().then(function (lang) {
+                    de = /^de([-_]|$)/i.test(lang);
+                    translate();
+                    return ApiClient.getPluginConfiguration(pluginId);
+                }).then(function (c) {
                     fields.forEach(function (f) { $(f).value = pick(c, f) || ''; });
                     checks.forEach(function (f) { $(f).checked = !!pick(c, f); });
                     $('ColonMode').value = pick(c, 'ColonMode') || 'Space';
@@ -302,7 +315,7 @@
                 });
             }
 
-            // Hinweis, solange der Server scannt oder andere Aufgaben laufen (Pfade in der Datenbank können dann veraltet sein)
+            // Notice while the server is scanning or other tasks are running (paths in the database may be stale)
             var busyNow = false, timer = null;
             function checkStatus() {
                 return ApiClient.getJSON(ApiClient.getUrl('MediaOrganizer/Status')).then(function (st) {

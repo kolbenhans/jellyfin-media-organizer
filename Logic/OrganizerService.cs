@@ -23,7 +23,7 @@ public sealed class RunResult
     public List<string> Errors { get; } = new();
 }
 
-/// <summary>Plant für Filme und Episoden der Bibliothek neue Pfade aus den Jellyfin-Metadaten (IMDb/TVDB/TMDb) und führt sie aus.</summary>
+/// <summary>Plans new paths for the library's movies and episodes from the Jellyfin metadata (IMDb/TVDB/TMDb) and executes them.</summary>
 public sealed class OrganizerService
 {
     private readonly ILibraryManager _library;
@@ -88,7 +88,7 @@ public sealed class OrganizerService
                 catch (Exception ex)
                 {
                     result.Errors.Add($"{e.Source}: {ex.Message}");
-                    _log.LogError(ex, "MediaOrganizer: Verschieben von {Source} fehlgeschlagen", e.Source);
+                    _log.LogError(ex, "MediaOrganizer: moving {Source} failed", e.Source);
                 }
             }
             if (cfg.MoveSidecarFiles) MoveLeftovers(result.Entries, roots, cfg);
@@ -106,7 +106,7 @@ public sealed class OrganizerService
     {
         var list = new List<PlanEntry>();
         var source = item.Path;
-        if (string.IsNullOrWhiteSpace(source) || !seenSources.Add(source)) return list;   // gleiche Datei nur einmal planen
+        if (string.IsNullOrWhiteSpace(source) || !seenSources.Add(source)) return list;   // plan each file only once
 
         var video = item as Video;
         // Zweitversion (z. B. 4K neben 1080p): Titel, Jahr usw. kommen vom Haupteintrag
@@ -116,7 +116,7 @@ public sealed class OrganizerService
         var kind = isEpisode ? "Episode" : "Movie";
         var label = valueItem is Episode e0 ? $"{e0.SeriesName} S{e0.ParentIndexNumber:00}E{e0.IndexNumber:00}" : valueItem.Name;
 
-        // DVD-/BluRay-Ordner: der Ordner selbst wird umbenannt und verschoben, nie sein Inhalt
+        // DVD/BluRay folders: the folder itself is renamed and moved, never its contents
         var isDisc = video is not null && video.VideoType is VideoType.Dvd or VideoType.BluRay && Directory.Exists(source);
         if (!isDisc && !File.Exists(source)) { list.Add(Skip(kind, label, source, "file_missing")); return list; }
 
@@ -133,7 +133,7 @@ public sealed class OrganizerService
             ? (multi ? cfg.EpisodePartFileTemplate : isVersion ? cfg.EpisodeVersionFileTemplate : cfg.EpisodeFileTemplate)
             : (multi ? cfg.MoviePartFileTemplate : isVersion ? cfg.MovieVersionFileTemplate : cfg.MovieFileTemplate);
 
-        // Teure Abfragen (Streams, Personen) nur, wenn eine der benutzten Vorlagen den Platzhalter braucht
+        // Expensive lookups (streams, people) only if one of the used templates needs the placeholder
         var used = string.Join(' ', template, isEpisode ? cfg.SeriesFolderTemplate + cfg.SeasonFolderTemplate : cfg.MovieFolderTemplate);
         var v = Values(valueItem, item, video, used, out var skipReason);
         if (skipReason is not null) { list.Add(Skip(kind, label, source, skipReason)); return list; }
@@ -175,7 +175,7 @@ public sealed class OrganizerService
                 continue;
             }
             if (!plannedTargets.Add(target)) { list.Add(Skip(kind, partLabel, partSource, "target_taken", target)); continue; }
-            // Nur Groß-/Kleinschreibung anders: dasselbe Objekt auf Dateisystemen ohne Unterscheidung, kein Konflikt
+            // Only the case differs: same object on case-insensitive file systems, no conflict
             if (!string.Equals(target, partSource, StringComparison.OrdinalIgnoreCase) && (File.Exists(target) || Directory.Exists(target)))
             { list.Add(Skip(kind, partLabel, partSource, "target_exists", target)); continue; }
 
@@ -190,7 +190,7 @@ public sealed class OrganizerService
                     var suffix = SidecarMatcher.Suffix(srcBase, Path.GetFileName(f));
                     if (suffix is null) continue;
                     var scTarget = Path.Combine(dirPath, fileBase + suffix);
-                    if (File.Exists(scTarget) || !plannedTargets.Add(scTarget)) continue;   // nichts überschreiben
+                    if (File.Exists(scTarget) || !plannedTargets.Add(scTarget)) continue;   // never overwrite
                     sidecars.Add(new SidecarMove(f, scTarget));
                 }
             }
@@ -199,7 +199,7 @@ public sealed class OrganizerService
         return list;
     }
 
-    /// <summary>Alle Platzhalterwerte eines Eintrags. Fehlende Pflichtwerte (Staffel/Episode) ergeben einen Überspringen-Grund.</summary>
+    /// <summary>All placeholder values of an entry. Missing mandatory values (season/episode) yield a skip reason.</summary>
     private Dictionary<string, object?> Values(BaseItem valueItem, BaseItem streamItem, Video? video, string used, out string? skipReason)
     {
         skipReason = null;
@@ -256,14 +256,14 @@ public sealed class OrganizerService
 
     private string? Directors(BaseItem meta)
     {
-        if (_directors.TryGetValue(meta.Id, out var cached)) return cached;   // pro Serie nur einmal
+        if (_directors.TryGetValue(meta.Id, out var cached)) return cached;   // once per series
         string? r = null;
         try
         {
             var d = _library.GetPeople(meta).Where(p => p.Type == PersonKind.Director).Select(p => p.Name).Distinct().ToList();
             if (d.Count > 0) r = string.Join(", ", d);
         }
-        catch (Exception ex) { _log.LogDebug(ex, "MediaOrganizer: Regisseure nicht lesbar"); }
+        catch (Exception ex) { _log.LogDebug(ex, "MediaOrganizer: directors not readable"); }
         return _directors[meta.Id] = r;
     }
 
@@ -273,7 +273,7 @@ public sealed class OrganizerService
         return l.Count > 0 ? string.Join("-", l) : null;
     }
 
-    /// <summary>Wie MediaElch: "1080p", "720p", bei Zeilensprung "1080i". Breite zählt mit, damit Kinoformate (1920x800) als 1080p gelten.</summary>
+    /// <summary>Like MediaElch: "1080p", "720p", "1080i" for interlaced. Width counts too, so cinema formats (1920x800) count as 1080p.</summary>
     internal static string? Resolution(MediaStream? s)
     {
         if (s is null) return null;
@@ -289,7 +289,7 @@ public sealed class OrganizerService
         metaSource.ProviderIds.TryGetValue(MetadataProvider.Imdb.ToString(), out var imdb);
         metaSource.ProviderIds.TryGetValue(MetadataProvider.Tvdb.ToString(), out var tvdb);
         metaSource.ProviderIds.TryGetValue(MetadataProvider.Tmdb.ToString(), out var tmdb);
-        // Steht das Jahr schon im Titel ("Murmeltier (1993)"), nicht doppelt anhängen
+        // If the year is already in the title ("Groundhog Day (1993)"), do not append it twice
         if (title is not null && year is > 0)
             title = System.Text.RegularExpressions.Regex.Replace(title, @"\s*\(" + year + @"\)\s*$", string.Empty);
         return new Dictionary<string, object?>
@@ -302,11 +302,11 @@ public sealed class OrganizerService
         };
     }
 
-    /// <summary>Vorlage ausfüllen und als Ordner- bzw. Dateiname bereinigen (ß-Option, Doppelpunkt-Ersatz, Schlusspunkte nur bei Ordnern).</summary>
+    /// <summary>Fill the template and sanitize it as folder/file name (ß option, colon replacement, trailing dots only for folders).</summary>
     private static string Clean(string template, Dictionary<string, object?> v, PluginConfiguration cfg, bool isFile)
     {
         var rendered = TemplateEngine.Render(template, v);
-        if (cfg.NormalizeDashes) rendered = rendered.Replace('–', '-').Replace('—', '-');   // Gedankenstriche aus den Metadaten ("Scrubs – Die Anfänger")
+        if (cfg.NormalizeDashes) rendered = rendered.Replace('–', '-').Replace('—', '-');   // dashes from the metadata ("Scrubs – Die Anfänger")
         if (cfg.ReplaceSharpS) rendered = rendered.Replace("ß", "ss").Replace("ẞ", "SS");
         var name = TemplateEngine.SanitizeSegment(rendered, cfg.ColonReplacementText, trimTrailingDots: !isFile);
         return string.IsNullOrEmpty(cfg.SpaceReplacement) ? name : name.Replace(" ", cfg.SpaceReplacement);
@@ -316,9 +316,9 @@ public sealed class OrganizerService
         => new(kind, label, source, target, "skipped", reason, new());
 
     /// <summary>
-    /// Echtes Umbenennen von Ordnern: Gehen alle Einträge eines Serien-/Film-/Staffelordners in denselben neuen Ordner,
-    /// wird der Ordner selbst umbenannt (samt Inhalt wie .actors, Bildern, nfo) statt Datei für Datei zu verschieben.
-    /// Bleibt etwas übersprungen oder existiert das Ziel schon, bleibt es beim Verschieben einzelner Dateien.
+    /// Real folder renaming: if all entries of a series/movie/season folder go to the same new folder,
+    /// the folder itself is renamed (including contents such as .actors, images, nfo) instead of moving file by file.
+    /// If anything is skipped or the target already exists, individual files are moved instead.
     /// </summary>
     private void RenameFolders(RunResult result, List<string> roots)
     {
@@ -336,7 +336,7 @@ public sealed class OrganizerService
                 if (string.Equals(oldDir, newDir, StringComparison.Ordinal)) continue;
                 if (!string.Equals(Path.GetDirectoryName(oldDir), Path.GetDirectoryName(newDir), StringComparison.Ordinal)) continue;
                 if (!string.Equals(oldDir, newDir, StringComparison.OrdinalIgnoreCase) && (Directory.Exists(newDir) || File.Exists(newDir))) continue;
-                // Liegt noch etwas anderes Geplantes (z. B. übersprungen) im Ordner? Dann nicht anfassen.
+                // Is anything else planned (e.g. skipped) in the folder? Then leave it alone.
                 var prefix = oldDir + Path.DirectorySeparatorChar;
                 if (result.Entries.Any(x => x.Status != "move" && x.Source.StartsWith(prefix, StringComparison.Ordinal))) continue;
 
@@ -352,14 +352,14 @@ public sealed class OrganizerService
                 catch (Exception ex)
                 {
                     result.Errors.Add($"folder_not_renamed|{oldDir}|{ex.Message}");
-                    _log.LogWarning(ex, "MediaOrganizer: Ordner {Dir} nicht umbenannt", oldDir);
+                    _log.LogWarning(ex, "MediaOrganizer: folder {Dir} not renamed", oldDir);
                 }
                 finally { foreach (var p in paths) _monitor.ReportFileSystemChangeComplete(p, false); }
             }
         }
     }
 
-    /// <summary>Die ersten <paramref name="depth"/> Ordnerebenen unterhalb des Bibliotheksordners; null, wenn die Datei nicht tief genug liegt.</summary>
+    /// <summary>The first <paramref name="depth"/> folder levels below the library folder; null if the file is not nested deeply enough.</summary>
     private static string? FolderKey(string path, List<string> roots, int depth)
     {
         var root = roots.Where(r => path.StartsWith(r + Path.DirectorySeparatorChar, StringComparison.Ordinal)).OrderByDescending(r => r.Length).FirstOrDefault();
@@ -379,7 +379,7 @@ public sealed class OrganizerService
             foreach (var sc in e.Sidecars)
             {
                 try { MovePath(sc.Source, sc.Target, false); }
-                catch (Exception ex) { _log.LogWarning(ex, "MediaOrganizer: Begleitdatei {File} nicht verschoben", sc.Source); }
+                catch (Exception ex) { _log.LogWarning(ex, "MediaOrganizer: sidecar {File} not moved", sc.Source); }
             }
         }
         finally
@@ -388,7 +388,7 @@ public sealed class OrganizerService
         }
     }
 
-    /// <summary>Verschiebt Datei oder Ordner; bei reiner Änderung der Groß-/Kleinschreibung über einen Zwischennamen (wie MediaElch).</summary>
+    /// <summary>Moves a file or folder; for case-only changes via a temporary name (like MediaElch).</summary>
     private static void MovePath(string src, string dst, bool isDir)
     {
         void Move(string a, string b) { if (isDir) Directory.Move(a, b); else File.Move(a, b, overwrite: false); }
@@ -402,8 +402,8 @@ public sealed class OrganizerService
     }
 
     /// <summary>
-    /// Umbenannte Ordner: übrig gebliebene Dateien (poster.jpg, tvshow.nfo, season01-poster.jpg ...) mitnehmen,
-    /// sonst bleibt der alte Ordner zurück. Nie, wenn dort noch eine übersprungene Datei liegt.
+    /// Renamed folders: take leftover files (poster.jpg, tvshow.nfo, season01-poster.jpg ...) along,
+    /// otherwise the old folder stays behind. Never if a skipped file still lives there.
     /// </summary>
     private void MoveLeftovers(List<PlanEntry> entries, List<string> roots, PluginConfiguration cfg)
     {
@@ -411,7 +411,7 @@ public sealed class OrganizerService
         foreach (var e in entries.Where(e => e.Status == "move" && !e.IsDirectory))
         {
             var o = Path.GetDirectoryName(e.Source)!; var n = Path.GetDirectoryName(e.Target)!;
-            for (var level = e.Kind == "Episode" ? 2 : 1; level > 0; level--)   // Episode: Staffel- und Serienordner
+            for (var level = e.Kind == "Episode" ? 2 : 1; level > 0; level--)   // episode: season and series folder
             {
                 if (roots.Contains(o) || roots.Contains(n)) break;
                 if (o != n) pairs.Add((o, n));
@@ -436,11 +436,11 @@ public sealed class OrganizerService
                 }
                 if (cfg.RemoveEmptyFolders) CleanupEmpty(o, roots);
             }
-            catch (Exception ex) { _log.LogWarning(ex, "MediaOrganizer: Restdateien aus {Dir} nicht verschoben", o); }
+            catch (Exception ex) { _log.LogWarning(ex, "MediaOrganizer: leftover files from {Dir} not moved", o); }
         }
     }
 
-    /// <summary>Löscht den Ordner und leer gewordene Elternordner, aber nie einen Bibliotheksordner.</summary>
+    /// <summary>Deletes the folder and parent folders that became empty, but never a library folder.</summary>
     private static void CleanupEmpty(string dir, List<string> roots)
     {
         dir = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar);
