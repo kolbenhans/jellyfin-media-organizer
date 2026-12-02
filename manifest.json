@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/kolbenhans/jellyfin-media-organizer/main/assets/logo.png",
     "versions": [
       {
+        "version": "1.4.3.0",
+        "changelog": "Language: read the profile display language (per-user setting), then the web UI language",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/kolbenhans/jellyfin-media-organizer/releases/download/v1.4.3.0/MediaOrganizer_1.4.3.0.zip",
+        "checksum": "88e2ecd6fb1f96eb7195da89fa82379a",
+        "timestamp": "2026-12-02T06:15:32Z"
+      },
+      {
         "version": "1.4.2.0",
         "changelog": "Fix garbled intro and placeholder hint text",
         "targetAbi": "12.4.0.0",

@@ -201,15 +201,14 @@
                 if (!m) return s;
                 return (a.length > 1 ? a[1] + ': ' : '') + m.replace('{1}', a[2] || '');
             }
-            // Jellyfin user language (Display > Language); "auto"/empty = browser language
+            // Jellyfin profile "Display language": jellyfin-web keeps it per user in localStorage ("<userId>-language");
+            // "auto"/empty = not set, then use what the web UI resolved (Globalize), then the browser language
             function detectLanguage() {
-                var fallback = function () { return navigator.language || ''; };
-                try {
-                    return Promise.resolve(ApiClient.getDisplayPreferences('usersettings', ApiClient.getCurrentUserId(), 'emby')).then(function (p) {
-                        var l = p && p.CustomPrefs && p.CustomPrefs.language;
-                        return l && l !== 'auto' ? l : fallback();
-                    }, fallback);
-                } catch (e) { return Promise.resolve(fallback()); }
+                var ok = function (l) { return l && l !== 'auto' ? String(l) : ''; };
+                var l = '';
+                try { l = ok(localStorage.getItem(ApiClient.getCurrentUserId() + '-language')); } catch (e) { }
+                if (!l) { try { l = ok(window.Globalize && Globalize.getCurrentLocale()); } catch (e) { } }
+                return Promise.resolve(l || navigator.language || '');
             }
             function translate() {
                 page.querySelectorAll('[data-i18n]').forEach(function (el) {
